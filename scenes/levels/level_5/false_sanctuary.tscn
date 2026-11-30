@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scenes/levels/level_5/false_sanctuary.gd" id="1_room"]
 [ext_resource type="PackedScene" path="res://scenes/levels/level_5/sanctuary_stonework.tscn" id="2_stonework"]
@@ -6,7 +6,8 @@
 [ext_resource type="PackedScene" path="res://scenes/player/bram_player.tscn" id="4_bram"]
 [ext_resource type="Script" path="res://scenes/levels/level_5/sanctuary_altar.gd" id="5_altar"]
 [ext_resource type="Script" path="res://scenes/levels/level_5/sanctuary_gate.gd" id="6_gate"]
-[ext_resource type="Texture2D" path="res://assets/levels/level_5/witness_mask.png" id="7_witness"]
+[ext_resource type="PackedScene" path="res://scenes/levels/level_5/witness.tscn" id="7_witness"]
+[ext_resource type="Script" path="res://scenes/levels/level_5/witness_attack_field.gd" id="8_attacks"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_altar_reach"]
 size = Vector2(106, 44)
@@ -19,6 +20,15 @@ content_margin_bottom = 3.0
 bg_color = Color(0.09, 0.06, 0.1, 0.96)
 border_width_bottom = 1
 border_color = Color(0.72, 0.54, 0.36, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_health_bg"]
+bg_color = Color(0.22, 0.16, 0.25, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_witness_health"]
+bg_color = Color(0.76, 0.43, 0.89, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bram_health"]
+bg_color = Color(0.91, 0.66, 0.42, 1)
 
 [node name="FalseSanctuary" type="Node2D"]
 texture_filter = 1
@@ -77,14 +87,18 @@ vertical_alignment = 1
 [node name="WitnessSpawn" type="Marker2D" parent="."]
 position = Vector2(320, 157)
 
-[node name="Witness" type="Sprite2D" parent="."]
-visible = false
-z_index = 1
-position = Vector2(320, 157)
-texture = ExtResource("7_witness")
+[node name="WitnessLanding" type="Marker2D" parent="."]
+position = Vector2(320, 267)
 
 [node name="BramPlayer" parent="." instance=ExtResource("4_bram")]
 position = Vector2(83, 320)
+
+[node name="Witness" parent="." instance=ExtResource("7_witness")]
+position = Vector2(320, 157)
+
+[node name="AttackField" type="Node2D" parent="."]
+z_index = 1
+script = ExtResource("8_attacks")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
@@ -101,8 +115,52 @@ offset_top = 16.0
 offset_right = 613.0
 theme_override_colors/font_color = Color(0.81, 0.73, 0.62, 1)
 theme_override_font_sizes/font_size = 13
-text = "Level 5"
 horizontal_alignment = 2
+
+[node name="Powers" type="Label" parent="HUD"]
+offset_left = 336.0
+offset_top = 37.0
+offset_right = 613.0
+theme_override_colors/font_color = Color(0.78, 0.67, 0.80, 1)
+theme_override_font_sizes/font_size = 10
+horizontal_alignment = 2
+
+[node name="PreviewHelp" type="Label" parent="HUD"]
+visible = false
+offset_left = 27.0
+offset_top = 42.0
+theme_override_colors/font_color = Color(0.86, 0.78, 0.90, 1)
+theme_override_font_sizes/font_size = 10
+
+[node name="WitnessHealth" type="ProgressBar" parent="HUD"]
+visible = false
+offset_left = 27.0
+offset_top = 43.0
+offset_right = 258.0
+offset_bottom = 49.0
+theme_override_styles/background = SubResource("StyleBoxFlat_health_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_witness_health")
+show_percentage = false
+
+[node name="PlayerHealth" type="ProgressBar" parent="HUD"]
+visible = false
+offset_left = 501.0
+offset_top = 43.0
+offset_right = 613.0
+offset_bottom = 49.0
+theme_override_styles/background = SubResource("StyleBoxFlat_health_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_bram_health")
+show_percentage = false
+
+[node name="Cue" type="Label" parent="HUD"]
+visible = false
+offset_left = 182.0
+offset_top = 56.0
+offset_right = 458.0
+theme_override_colors/font_color = Color(0.99, 0.88, 0.77, 1)
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_prompt")
+horizontal_alignment = 1
 
 [node name="ControlsBacking" type="ColorRect" parent="HUD"]
 offset_left = 16.0

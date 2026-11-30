@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/level_5/false_sanctuary.tscn" id="1_room"]
+
+[node name="Level5Playtest" instance=ExtResource("1_room")]
+enable_difficulty_preview = true
