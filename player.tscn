@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://cnhso16rs8v30"]
+
+[ext_resource type="Texture2D" uid="uid://c6d7p1mlcs8fd" path="res://assets/cavman_spritesheet.png" id="1_4flbx"]
+[ext_resource type="Script" uid="uid://dbw0yxcosfbxl" path="res://scripts/player.gd" id="1_onrkg"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_55uus"]
+size = Vector2(6, 22)
+
+[node name="Player" type="CharacterBody2D" unique_id=1608475289]
+script = ExtResource("1_onrkg")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=82067767]
+texture = ExtResource("1_4flbx")
+hframes = 8
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1790367586]
+position = Vector2(0, 1)
+shape = SubResource("RectangleShape2D_55uus")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=848163689]
+offset = Vector2(180, 80)
+zoom = Vector2(3, 3)
+position_smoothing_enabled = true

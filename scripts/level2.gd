@@ -1,0 +1,187 @@
+extends Node2D
+
+const TRAP_TRIGGER_CELLS: Array[Vector2i] = [Vector2i(25, 9), Vector2i(26, 9), Vector2i(27, 9)]
+const TRAP_BREAK_CELLS: Array[Vector2i] = [Vector2i(23, 9), Vector2i(24, 9), Vector2i(25, 9), Vector2i(26, 9)]
+
+@export var cam_zoom := 0.0  # 0 = auto-fit the whole level
+@export var limit_rect := Rect2i(0, 0, 800, 480)
+@export var coin_count := 24
+@export var sword_bonus := 5
+
+@onready var player: CharacterBody2D = $Player
+@onready var message: Label = $UI/Message
+@onready var stats: Label = $UI/Stats
+@onready var layer: TileMapLayer = $TileMapLayer
+
+var finished := false
+var coins := 0
+var keys_held := 0
+var key_cage := {}  # key node name -> cage node name it opens (shuffled each run)
+var held: Array[String] = []
+var freed := 0
+var has_sword := false
+var trap_fired := false
+
+func _ready() -> void:
+	var cam: Camera2D = $Player/Camera2D
+	var z := cam_zoom
+	if z <= 0.0:
+		var vp := get_viewport_rect().size
+		z = minf(vp.x / limit_rect.size.x, vp.y / limit_rect.size.y)
+	cam.zoom = Vector2(z, z)
+	cam.offset = Vector2.ZERO
+	cam.position_smoothing_enabled = false
+	cam.limit_left = limit_rect.position.x
+	cam.limit_top = limit_rect.position.y
+	cam.limit_right = limit_rect.end.x
+	cam.limit_bottom = limit_rect.end.y
+	var keys := get_tree().get_nodes_in_group("keys")
+	var cages := get_tree().get_nodes_in_group("cages")
+	keys.sort_custom(func(a: Node, b: Node) -> bool: return a.name < b.name)
+	cages.sort_custom(func(a: Node, b: Node) -> bool: return a.name < b.name)
+	var order := range(cages.size())
+	order.shuffle()
+	for i in keys.size():
+		key_cage[keys[i].name] = cages[order[i]].name
+		keys[i].collected.connect(_on_key_collected.bind(keys[i]))
+	for c in cages:
+		c.touched.connect(_on_cage_touched)
+	$Sword.picked.connect(_on_sword_picked)
+	$Door.entered.connect(_on_door_entered)
+	message.text = "R = restart"
+	_spawn_coins()
+	_update_stats()
+
+func _spawn_coins() -> void:
+	var cells: Array[Vector2i] = []
+	var sword_floor := layer.local_to_map(layer.to_local($Sword.global_position))
+	var door_column := layer.local_to_map(layer.to_local($Door.global_position)).x
+	var no_coin_left := mini(sword_floor.x, door_column)
+	var no_coin_right := maxi(sword_floor.x, door_column)
+	for c in layer.get_used_cells():
+		if c.y < 2 or c.x < 1 or c.x > 48:
+			continue
+		# Keep the whole top-platform stretch between the sword and door clear.
+		if c.y == sword_floor.y and c.x >= no_coin_left and c.x <= no_coin_right:
+			continue
+		if c in TRAP_TRIGGER_CELLS or c in TRAP_BREAK_CELLS:
+			continue
+		if layer.get_cell_source_id(c + Vector2i(0, -1)) != -1 or layer.get_cell_source_id(c + Vector2i(0, -2)) != -1:
+			continue
+		cells.append(c)
+	cells.shuffle()
+	var avoid: Array[Vector2] = [player.position, $Door.position]
+	for n in get_tree().get_nodes_in_group("no_coin"):
+		avoid.append(n.position)
+	var placed: Array[Vector2] = []
+	for c in cells:
+		if placed.size() >= coin_count:
+			break
+		var p := Vector2(c.x * 16 + 8, c.y * 16 - 8)
+		var ok := true
+		for h in get_tree().get_nodes_in_group("hazards"):
+			var r := Rect2(h.position, Vector2(h.size_tiles) * 16.0)
+			if h.kind == "blade":
+				r.size.y = 96.0
+			if r.grow(8.0).has_point(p):
+				ok = false
+				break
+		if ok:
+			for q in placed + avoid:
+				if p.distance_to(q) < 36.0:
+					ok = false
+					break
+		if not ok:
+			continue
+		placed.append(p)
+		var coin := Area2D.new()
+		coin.set_script(preload("res://scripts/coin.gd"))
+		coin.position = p
+		coin.collected.connect(_on_coin_collected)
+		add_child(coin)
+
+func _on_coin_collected() -> void:
+	coins += 1
+	_update_stats()
+
+func _on_key_collected(_is_chest_key: bool, key: Node) -> void:
+	held.append(key_cage[key.name])
+	keys_held = held.size()
+	message.text = "Picked up a key. Which cage does it fit?"
+	_update_stats()
+
+func _on_cage_touched(cage: Area2D) -> void:
+	if held.has(String(cage.name)):
+		held.erase(String(cage.name))
+		keys_held = held.size()
+		freed += 1
+		cage.open()
+		message.text = "Cage unlocked! (%d/2 freed)" % freed
+		_update_stats()
+	elif keys_held > 0:
+		message.text = "This key doesn't fit this cage."
+	else:
+		message.text = "The cage is locked. You need a key."
+
+func _on_sword_picked() -> void:
+	has_sword = true
+	coins += sword_bonus
+	message.text = "You picked up the giant sword!  +%d coins" % sword_bonus
+	_update_stats()
+
+func _update_stats() -> void:
+	stats.text = "Coins: %d    Keys: %d" % [coins, keys_held]
+
+func _on_door_entered(_unlocked: bool) -> void:
+	if finished:
+		return
+	if freed >= 2:
+		$Door.unlock()
+		finished = true
+		player.set_physics_process(false)
+		message.text = "Level Complete!  Coins: %d" % coins
+	else:
+		message.text = "The door won't open until both prisoners are freed."
+
+func _trigger_trap() -> void:
+	if trap_fired:
+		return
+	trap_fired = true
+	message.text = "The floor cracks!"
+	var debris := Node2D.new()
+	debris.name = "BrokenTrapFloor"
+	debris.z_index = 2
+	add_child(debris)
+	for cell in TRAP_BREAK_CELLS:
+		var atlas := layer.tile_set.get_source(layer.get_cell_source_id(cell)) as TileSetAtlasSource
+		var d := Sprite2D.new()
+		d.texture = atlas.texture
+		d.region_enabled = true
+		d.region_rect = atlas.get_tile_texture_region(layer.get_cell_atlas_coords(cell))
+		d.position = to_local(layer.to_global(layer.map_to_local(cell)))
+		debris.add_child(d)
+		layer.erase_cell(cell)
+	# Remove all colliders in this frame, then move the whole broken section together.
+	var tw := debris.create_tween().set_parallel(true)
+	tw.tween_property(debris, "position:y", 140.0, 0.7)
+	tw.tween_property(debris, "modulate:a", 0.0, 0.7)
+	tw.chain().tween_callback(debris.queue_free)
+
+func _is_on_trap_floor() -> bool:
+	if not player.is_on_floor():
+		return false
+	for i in player.get_slide_collision_count():
+		var collision := player.get_slide_collision(i)
+		if collision.get_collider() != layer or collision.get_normal().dot(Vector2.UP) < 0.7:
+			continue
+		# Sample just below the contact so a tile's top edge maps to the floor cell.
+		var cell := layer.local_to_map(layer.to_local(collision.get_position() + Vector2.DOWN))
+		if cell in TRAP_TRIGGER_CELLS:
+			return true
+	return false
+
+func _physics_process(_delta: float) -> void:
+	if not trap_fired and _is_on_trap_floor():
+		_trigger_trap()
+	if Input.is_physical_key_pressed(KEY_R) or (not finished and player.position.y > limit_rect.end.y + 64):
+		get_tree().reload_current_scene()
