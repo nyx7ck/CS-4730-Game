@@ -1,0 +1,115 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scenes/playtest/bram_playtest.gd" id="1_room"]
+[ext_resource type="PackedScene" path="res://scenes/player/bram_player.tscn" id="2_player"]
+[ext_resource type="Script" path="res://scenes/playtest/training_dummy.gd" id="3_dummy"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
+size = Vector2(608, 44)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(16, 360)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_platform"]
+size = Vector2(96, 12)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_embers"]
+size = Vector2(48, 12)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dummy"]
+size = Vector2(30, 41)
+
+[node name="BramPlaytest" type="Node2D"]
+script = ExtResource("1_room")
+
+[node name="Floor" type="StaticBody2D" parent="."]
+position = Vector2(320, 338)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor"]
+shape = SubResource("RectangleShape2D_floor")
+
+[node name="LeftWall" type="StaticBody2D" parent="."]
+position = Vector2(8, 180)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LeftWall"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="RightWall" type="StaticBody2D" parent="."]
+position = Vector2(632, 180)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RightWall"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="LowerPlatform" type="StaticBody2D" parent="."]
+position = Vector2(200, 273)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LowerPlatform"]
+shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
+
+[node name="UpperPlatform" type="StaticBody2D" parent="."]
+position = Vector2(299, 225)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="UpperPlatform"]
+shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
+
+[node name="Embers" type="Area2D" parent="."]
+position = Vector2(345, 310)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Embers"]
+shape = SubResource("RectangleShape2D_embers")
+
+[node name="TrainingDummy" type="Area2D" parent="."]
+position = Vector2(522, 316)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_dummy")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TrainingDummy"]
+position = Vector2(0, -20.5)
+shape = SubResource("RectangleShape2D_dummy")
+
+[node name="BramPlayer" parent="." instance=ExtResource("2_player")]
+position = Vector2(96, 316)
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Title" type="Label" parent="HUD"]
+offset_left = 24.0
+offset_top = 9.0
+theme_override_colors/font_color = Color(0.98, 0.94, 0.84, 1)
+theme_override_font_sizes/font_size = 25
+text = "Bram's practice room"
+
+[node name="HealthLabel" type="Label" parent="HUD"]
+offset_left = 459.0
+offset_top = 17.0
+theme_override_colors/font_color = Color(0.90, 0.83, 0.70, 1)
+theme_override_font_sizes/font_size = 10
+text = "HEALTH"
+
+[node name="Health" type="HBoxContainer" parent="HUD"]
+offset_left = 502.0
+offset_top = 20.0
+theme_override_constants/separation = 3
+
+[node name="Hint" type="Label" parent="HUD"]
+offset_left = 26.0
+offset_top = 43.0
+theme_override_colors/font_color = Color(0.75, 0.80, 0.84, 1)
+theme_override_font_sizes/font_size = 12
+text = "Jump or roll across the embers, then strike the training dummy."
+
+[node name="Controls" type="Label" parent="HUD"]
+offset_left = 16.0
+offset_top = 332.0
+offset_right = 624.0
+theme_override_colors/font_color = Color(0.84, 0.87, 0.88, 1)
+theme_override_font_sizes/font_size = 12
+text = "A / D or arrows   Move     Space   Jump     Shift   Roll     J   Strike     R   Reset"
+horizontal_alignment = 1
