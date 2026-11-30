@@ -12,13 +12,13 @@ enum Phase { DORMANT, HOVER, CASTING, DESCENDING, EXPOSED, FALLEN, STOPPED }
 const ALL_POWERS := Power.REFRACTION | Power.SWEEP | Power.DOUBLES | Power.WARD
 const PREVIEW_POWERS := [0, Power.REFRACTION, Power.REFRACTION | Power.SWEEP, ALL_POWERS & ~Power.WARD, ALL_POWERS]
 const MAX_HEALTH := [7, 9, 12, 16, 20]
-const ATTACK_DAMAGE := [1, 2, 2, 4, 5]
+const ATTACK_DAMAGE := [1, 2, 3, 5, 5]
 const WARNING_TIME := [0.98, 0.83, 0.70, 0.56, 0.49]
 const OPEN_TIME := [1.65, 1.35, 1.08, 0.91, 0.79]
 const ATTACK_CUES := {
 	AttackField.Move.VERDICT: "Leave the marked ground",
 	AttackField.Move.REFRACTION: "Move between the diagonal beams",
-	AttackField.Move.SWEEP: "Jump over the horizontal sweep",
+	AttackField.Move.SWEEP: "Jump clear of the horizontal fire",
 	AttackField.Move.DOUBLES: "Leave the doubles' lanes",
 }
 const DISPLAY_HEIGHT := 104.0

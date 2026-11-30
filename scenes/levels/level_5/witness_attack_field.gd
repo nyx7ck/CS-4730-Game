@@ -10,6 +10,7 @@ const ACTIVE_TIME := 0.18
 const FADE_TIME := 0.16
 const VERDICT_COLOR := Color("ffac70")
 const REFRACTION_COLOR := Color("da9cff")
+const RETURN_BEAM_COLOR := Color("a8b8ff")
 const SWEEP_COLOR := Color("ff839e")
 const DOUBLE_COLOR := Color("93d6fa")
 
@@ -50,24 +51,34 @@ func begin(move: Move, feet: Vector2, tier: int, tell_time: float, side: float, 
 	_mask = mask
 	var surface := _nearest_ledge(feet.y)
 	var aim := feet - Vector2(0, 17)
+	var full_power := tier == 4
 	match move:
 		Move.VERDICT:
 			var mark_x := clampf(aim.x, 38.0, 602.0)
 			_add_column(mark_x, surface - 53.0, surface, 48.0 + tier * 5.0, VERDICT_COLOR)
-			if final_phase:
+			if full_power or final_phase:
 				var offset := 112.0 if mark_x < 320.0 else -112.0
-				_add_column(mark_x + offset, surface - 53.0, surface, 42.0 + tier * 5.0, VERDICT_COLOR, 0.20)
+				var extra_width := 42.0 + tier * 5.0
+				var delay := 0.12 if full_power else 0.20
+				_add_column(mark_x + offset, surface - 53.0, surface, extra_width, VERDICT_COLOR, delay)
+				if full_power and final_phase:
+					var third_x := mark_x - offset
+					var half_width := extra_width * 0.5
+					if third_x - half_width < ARENA_LEFT or third_x + half_width > ARENA_RIGHT:
+						third_x = mark_x + 2.0 * offset
+					_add_column(third_x, surface - 53.0, surface, extra_width, VERDICT_COLOR, 0.24)
 		Move.REFRACTION:
 			var slope := side * 0.84
-			_add_diagonal(aim, slope, 11.0 + tier * 2.0)
-			if tier >= 2:
-				_add_diagonal(aim + Vector2(-119, 0), slope, 9.0 + tier * 2.0)
-				_add_diagonal(aim + Vector2(119, 0), slope, 9.0 + tier * 2.0)
-			if final_phase and tier == 4:
-				_add_diagonal(aim + Vector2(64 * side, 0), -slope, 16.0, 0.22)
+			_add_refraction_volley(aim, slope, tier, REFRACTION_COLOR)
+			if full_power:
+				# Shared aim anchors leave gaps between the two crossing volleys.
+				_add_refraction_volley(aim, -slope, tier, RETURN_BEAM_COLOR, 0.10 if final_phase else 0.14)
 		Move.SWEEP:
-			var band_y := surface - 13.0
-			_beams.append(Beam.new(Vector2(ARENA_LEFT, band_y), Vector2(ARENA_RIGHT, band_y), 12.0 + tier * 2.0, SWEEP_COLOR, 0.0))
+			_add_sweep(surface - 13.0, 12.0 + tier * 2.0)
+			if full_power:
+				# The upper beam leaves room for Bram's full jump over the floor beam.
+				var followup_y := FLOOR_Y - 120.0 if surface == FLOOR_Y else FLOOR_Y - 13.0
+				_add_sweep(followup_y, 18.0, 0.14)
 		Move.DOUBLES:
 			var first_x := clampf(aim.x, 52.0, 588.0)
 			var second_x := 640.0 - first_x
@@ -110,7 +121,18 @@ func _add_column(x: float, top: float, bottom: float, width: float, color: Color
 	_beams.append(Beam.new(Vector2(x, top), Vector2(x, bottom), width, color, delay))
 
 
-func _add_diagonal(aim: Vector2, slope: float, width: float, delay: float = 0.0) -> void:
+func _add_sweep(y: float, width: float, delay: float = 0.0) -> void:
+	_beams.append(Beam.new(Vector2(ARENA_LEFT, y), Vector2(ARENA_RIGHT, y), width, SWEEP_COLOR, delay))
+
+
+func _add_refraction_volley(aim: Vector2, slope: float, tier: int, color: Color, delay: float = 0.0) -> void:
+	_add_diagonal(aim, slope, 11.0 + tier * 2.0, color, delay)
+	if tier >= 2:
+		_add_diagonal(aim + Vector2(-119, 0), slope, 9.0 + tier * 2.0, color, delay)
+		_add_diagonal(aim + Vector2(119, 0), slope, 9.0 + tier * 2.0, color, delay)
+
+
+func _add_diagonal(aim: Vector2, slope: float, width: float, color: Color, delay: float) -> void:
 	var left_y := aim.y + (ARENA_LEFT - aim.x) / slope
 	var right_y := aim.y + (ARENA_RIGHT - aim.x) / slope
 	var top := maxf(ARENA_TOP, minf(left_y, right_y))
@@ -119,7 +141,7 @@ func _add_diagonal(aim: Vector2, slope: float, width: float, delay: float = 0.0)
 		return
 	var from := Vector2(aim.x + (top - aim.y) * slope, top)
 	var to := Vector2(aim.x + (bottom - aim.y) * slope, bottom)
-	_beams.append(Beam.new(from, to, width, REFRACTION_COLOR, delay))
+	_beams.append(Beam.new(from, to, width, color, delay))
 
 
 func _touches_player(beam: Beam, player: BramPlayer) -> bool:
