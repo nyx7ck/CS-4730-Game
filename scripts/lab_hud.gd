@@ -1,0 +1,36 @@
+extends CanvasLayer
+
+# Presentation only: the level continues to own counters and feedback messages.
+func _ready() -> void:
+	var panel := Panel.new()
+	panel.position = Vector2(12, 10)
+	panel.size = Vector2(776, 49)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("091b29ee")
+	style.border_color = Color("345969")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(2)
+	panel.add_theme_stylebox_override("panel", style)
+	add_child(panel)
+	move_child(panel, 0)
+	var accent := ColorRect.new()
+	accent.position = Vector2(12, 10)
+	accent.size = Vector2(3, 49)
+	accent.color = Color("60d9cb")
+	accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(accent)
+	var title := Label.new()
+	title.text = "AURORA  /  LAB %02d" % (2 if get_parent().name == "Level2" else 1)
+	title.position = Vector2(26, 16)
+	title.add_theme_font_size_override("font_size", 11)
+	title.add_theme_color_override("font_color", Color("74e4d2"))
+	add_child(title)
+	$Stats.position = Vector2(228, 16)
+	$Stats.size = Vector2(544, 18)
+	$Stats.add_theme_font_size_override("font_size", 11)
+	$Stats.add_theme_color_override("font_color", Color("d4e5df"))
+	$Message.position = Vector2(26, 36)
+	$Message.size = Vector2(744, 16)
+	$Message.add_theme_font_size_override("font_size", 10)
+	$Message.add_theme_color_override("font_color", Color("94b8c3"))

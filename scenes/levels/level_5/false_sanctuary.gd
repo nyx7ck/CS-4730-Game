@@ -4,11 +4,14 @@ const SanctuaryAltar = preload("res://scenes/levels/level_5/sanctuary_altar.gd")
 const SanctuaryGate = preload("res://scenes/levels/level_5/sanctuary_gate.gd")
 const Witness = preload("res://scenes/levels/level_5/witness.gd")
 const AttackField = preload("res://scenes/levels/level_5/witness_attack_field.gd")
+const WITNESS_SCENE = preload("res://scenes/levels/level_5/witness.tscn")
+const LevelTravel = preload("res://scripts/gameplay/level_travel.gd")
 
 enum Phase { ARRIVAL, SUMMONING, FIGHT, WON, LOST }
 
 const INTRO_DURATION := 2.6
 const MASK_REVEAL_START := 1.05
+const GATE_REOPEN_TIME := 1.05
 const COMBAT_TINT := Color("9468a4")
 const TIER_NAMES := ["Easy", "Medium", "Hard", "Brutal", "Near impossible"]
 const MISSION_POWERS := {
@@ -33,14 +36,15 @@ var _clock: float = 0.0
 var _intro_time: float = 0.0
 var _victory_time: float = 0.0
 var _fight_powers: int = 0
+var _witness: Witness
 
 @onready var _altar: SanctuaryAltar = $Altar
 @onready var _gate: SanctuaryGate = $Gate
 @onready var _gate_sign: Label = $Gate/Sign
+@onready var _gate_prompt: Label = $Gate/InteractPrompt
 @onready var _prompt: Label = $Altar/InteractPrompt
 @onready var _player: BramPlayer = $BramPlayer
 @onready var _backdrop: TextureRect = $Backdrop
-@onready var _witness: Witness = $Witness
 @onready var _field: AttackField = $AttackField
 @onready var _witness_spawn: Marker2D = $WitnessSpawn
 @onready var _witness_landing: Marker2D = $WitnessLanding
@@ -52,32 +56,44 @@ var _fight_powers: int = 0
 @onready var _player_health: ProgressBar = $HUD/PlayerHealth
 @onready var _cue: Label = $HUD/Cue
 @onready var _controls: Label = $HUD/Controls
+@onready var _level_menu: PanelContainer = $HUD/LevelMenu
+@onready var _level_buttons: VBoxContainer = $HUD/LevelMenu/Content/LevelButtons
+@onready var _cancel_button: Button = $HUD/LevelMenu/Content/Cancel
 
 
 func _ready() -> void:
+	get_tree().root.content_scale_size = Vector2i(640, 360)
 	_player.health_changed.connect(_update_player_health)
 	_player.died.connect(_on_player_died)
-	_witness.health_changed.connect(_update_witness_health)
-	_witness.cue_changed.connect(_on_fight_cue)
-	_witness.defeated.connect(_on_witness_defeated)
+	for index in LevelTravel.PLATFORMER_LEVELS.size():
+		var button := _level_buttons.get_child(index) as Button
+		button.pressed.connect(_travel_to_level.bind(index))
+	_cancel_button.pressed.connect(_close_level_menu)
 	_update_arrival_status()
 
 
 func _physics_process(_delta: float) -> void:
-	_prompt.visible = _can_activate_altar()
+	_prompt.visible = not _level_menu.visible and _can_activate_altar()
+	_gate_prompt.visible = not _level_menu.visible and _can_use_gate()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _level_menu.visible:
+		if event.is_action_pressed(&"ui_cancel"):
+			_close_level_menu()
+			get_viewport().set_input_as_handled()
+		return
+
 	if event.is_action_pressed(&"restart_playtest"):
 		get_viewport().set_input_as_handled()
 		get_tree().reload_current_scene()
-	elif event.is_action_pressed(&"interact") and _can_activate_altar():
-		_fight_powers = _selected_powers()
-		_phase = Phase.SUMMONING
-		_prompt.hide()
-		_preview_help.hide()
-		_power_names.hide()
-		_status.text = "The door is closing."
+	elif event.is_action_pressed(&"interact"):
+		if _can_use_gate():
+			_open_level_menu()
+		elif _can_activate_altar():
+			_summon_witness()
+		else:
+			return
 		get_viewport().set_input_as_handled()
 	elif enable_difficulty_preview and _phase == Phase.ARRIVAL and event is InputEventKey:
 		_select_preview_tier(event)
@@ -85,6 +101,45 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _can_activate_altar() -> bool:
 	return _phase == Phase.ARRIVAL and _altar.overlaps_body(_player)
+
+
+func _can_use_gate() -> bool:
+	var gate_open := _phase == Phase.ARRIVAL or (_phase == Phase.WON and _victory_time >= GATE_REOPEN_TIME)
+	var offset := _player.position - _gate.position
+	return gate_open and absf(offset.x) <= 38.0 and absf(offset.y) <= 32.0
+
+
+func _open_level_menu() -> void:
+	_player.velocity = Vector2.ZERO
+	_player.set_physics_process(false)
+	_gate_prompt.hide()
+	_level_menu.show()
+	(_level_buttons.get_child(0) as Button).grab_focus()
+
+
+func _close_level_menu() -> void:
+	_level_menu.hide()
+	_player.set_physics_process(true)
+
+
+func _travel_to_level(index: int) -> void:
+	if get_tree().change_scene_to_file(LevelTravel.PLATFORMER_LEVELS[index]) != OK:
+		_close_level_menu()
+
+
+func _summon_witness() -> void:
+	_fight_powers = _selected_powers()
+	_phase = Phase.SUMMONING
+	_prompt.hide()
+	_preview_help.hide()
+	_power_names.hide()
+	_status.text = "The door is closing."
+	_witness = WITNESS_SCENE.instantiate() as Witness
+	_witness.position = _witness_spawn.position
+	_witness.health_changed.connect(_update_witness_health)
+	_witness.cue_changed.connect(_on_fight_cue)
+	_witness.defeated.connect(_on_witness_defeated)
+	add_child(_witness)
 
 
 func _select_preview_tier(event: InputEventKey) -> void:
@@ -102,7 +157,9 @@ func _select_preview_tier(event: InputEventKey) -> void:
 
 
 func _selected_powers() -> int:
-	if enable_difficulty_preview and _preview_tier >= 0:
+	if not enable_difficulty_preview:
+		return Witness.ALL_POWERS
+	if _preview_tier >= 0:
 		return Witness.PREVIEW_POWERS[_preview_tier]
 	var powers := 0
 	for mission: int in MISSION_POWERS:
@@ -135,13 +192,13 @@ func _process(delta: float) -> void:
 		_animate_intro()
 		if _intro_time >= INTRO_DURATION:
 			_start_fight()
-	elif _phase == Phase.WON and _victory_time < 1.05:
-		_victory_time = minf(1.05, _victory_time + delta)
-		var release := smoothstep(0.34, 1.05, _victory_time)
+	elif _phase == Phase.WON and _victory_time < GATE_REOPEN_TIME:
+		_victory_time = minf(GATE_REOPEN_TIME, _victory_time + delta)
+		var release := smoothstep(0.34, GATE_REOPEN_TIME, _victory_time)
 		_gate.set_seal_progress(1.0 - release)
 		_backdrop.modulate = COMBAT_TINT.lerp(Color.WHITE, release)
-		if _victory_time >= 1.05:
-			_gate_sign.text = "EXIT"
+		if _victory_time >= GATE_REOPEN_TIME:
+			_gate_sign.text = "LEVELS"
 			_gate_sign.modulate = Color.WHITE
 	_altar.animate_ritual(_clock, _intro_time)
 

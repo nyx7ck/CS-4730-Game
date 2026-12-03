@@ -6,7 +6,6 @@
 [ext_resource type="PackedScene" path="res://scenes/player/bram_player.tscn" id="4_bram"]
 [ext_resource type="Script" path="res://scenes/levels/level_5/sanctuary_altar.gd" id="5_altar"]
 [ext_resource type="Script" path="res://scenes/levels/level_5/sanctuary_gate.gd" id="6_gate"]
-[ext_resource type="PackedScene" path="res://scenes/levels/level_5/witness.tscn" id="7_witness"]
 [ext_resource type="Script" path="res://scenes/levels/level_5/witness_attack_field.gd" id="8_attacks"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_altar_reach"]
@@ -29,6 +28,18 @@ bg_color = Color(0.76, 0.43, 0.89, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bram_health"]
 bg_color = Color(0.91, 0.66, 0.42, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_level_menu"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+bg_color = Color(0.09, 0.06, 0.1, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.6, 0.43, 0.3, 1)
 
 [node name="FalseSanctuary" type="Node2D"]
 texture_filter = 1
@@ -55,7 +66,21 @@ offset_right = 26.0
 offset_bottom = -62.0
 theme_override_colors/font_color = Color(0.96, 0.82, 0.57, 1)
 theme_override_font_sizes/font_size = 10
-text = "SAFE EXIT"
+text = "LEVELS"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="InteractPrompt" type="Label" parent="Gate"]
+visible = false
+z_index = 3
+offset_left = -40.0
+offset_top = -105.0
+offset_right = 82.0
+offset_bottom = -84.0
+theme_override_colors/font_color = Color(0.99, 0.92, 0.76, 1)
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_prompt")
+text = "E  Choose a level"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -73,14 +98,14 @@ shape = SubResource("RectangleShape2D_altar_reach")
 [node name="InteractPrompt" type="Label" parent="Altar"]
 visible = false
 z_index = 3
-offset_left = -49.0
+offset_left = -85.0
 offset_top = -80.0
-offset_right = 49.0
+offset_right = 85.0
 offset_bottom = -60.0
 theme_override_colors/font_color = Color(0.99, 0.92, 0.76, 1)
 theme_override_font_sizes/font_size = 12
 theme_override_styles/normal = SubResource("StyleBoxFlat_prompt")
-text = "E  Touch altar"
+text = "E  Summon the Witness"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -92,9 +117,6 @@ position = Vector2(320, 267)
 
 [node name="BramPlayer" parent="." instance=ExtResource("4_bram")]
 position = Vector2(83, 320)
-
-[node name="Witness" parent="." instance=ExtResource("7_witness")]
-position = Vector2(320, 157)
 
 [node name="AttackField" type="Node2D" parent="."]
 z_index = 1
@@ -181,3 +203,46 @@ theme_override_constants/shadow_offset_y = 1
 theme_override_font_sizes/font_size = 11
 text = "A / D or arrows   Move     Space   Jump     Shift   Roll     E   Interact     R   Restart"
 horizontal_alignment = 1
+
+[node name="LevelMenu" type="PanelContainer" parent="HUD"]
+visible = false
+offset_left = 212.0
+offset_top = 79.0
+offset_right = 428.0
+offset_bottom = 280.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_level_menu")
+
+[node name="Content" type="VBoxContainer" parent="HUD/LevelMenu"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="HUD/LevelMenu/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.97, 0.89, 0.74, 1)
+theme_override_font_sizes/font_size = 16
+text = "Choose a level"
+horizontal_alignment = 1
+
+[node name="LevelButtons" type="VBoxContainer" parent="HUD/LevelMenu/Content"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Level1" type="Button" parent="HUD/LevelMenu/Content/LevelButtons"]
+layout_mode = 2
+text = "Level 1"
+
+[node name="Level2" type="Button" parent="HUD/LevelMenu/Content/LevelButtons"]
+layout_mode = 2
+text = "Level 2"
+
+[node name="Level3" type="Button" parent="HUD/LevelMenu/Content/LevelButtons"]
+layout_mode = 2
+text = "Level 3"
+
+[node name="Level4" type="Button" parent="HUD/LevelMenu/Content/LevelButtons"]
+layout_mode = 2
+text = "Level 4"
+
+[node name="Cancel" type="Button" parent="HUD/LevelMenu/Content"]
+layout_mode = 2
+text = "Cancel"

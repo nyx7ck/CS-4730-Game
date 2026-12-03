@@ -138,7 +138,7 @@ func _hit_targets() -> void:
 
 
 func take_damage(amount: int) -> bool:
-	if amount <= 0 or health <= 0 or _damage_grace > 0.0 or _is_dodging():
+	if ProgrammerMode.enabled or amount <= 0 or health <= 0 or _damage_grace > 0.0 or _is_dodging():
 		return false
 	health = maxi(0, health - amount)
 	velocity.x = 0.0

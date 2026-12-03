@@ -1,0 +1,110 @@
+# godot --headless --fixed-fps 60 --path . --script res://tests/level_travel_test.gd
+extends SceneTree
+
+const SANCTUARY := "res://scenes/levels/level_5/false_sanctuary.tscn"
+
+var failures := 0
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func check(condition: bool, message: String) -> bool:
+	if not condition:
+		failures += 1
+		push_error(message)
+	return condition
+
+func tick(count: int) -> void:
+	for i in count:
+		await physics_frame
+		await process_frame
+
+func tap_key(code: Key) -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = code
+		event.pressed = pressed
+		root.push_input(event, true)
+
+func click(button: Button) -> void:
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = button.get_global_rect().get_center()
+		event.pressed = pressed
+		root.push_input(event, true)
+
+func run() -> void:
+	var start_scene: String = ProjectSettings.get_setting("application/run/main_scene")
+	if not check(start_scene == SANCTUARY, "The game starts in Eddie's Level 5") or change_scene_to_file(start_scene) != OK:
+		quit(1)
+		return
+	await scene_changed
+	await tick(4)
+	check(current_scene.get_node_or_null("Witness") == null, "The Witness has not spawned on arrival")
+	tap_key(KEY_E)
+	await tick(2)
+	var menu: PanelContainer = current_scene.get_node("HUD/LevelMenu")
+	check(menu.visible, "E at the left door opens the level picker")
+	click(menu.get_node("Content/Cancel"))
+	check(not menu.visible, "Cancel closes the picker")
+
+	var mode: Button = root.get_node("ProgrammerMode/ModeToggle")
+	click(mode)
+	check(mode.button_pressed, "Programmer Mode can be selected in the sanctuary")
+	for level_number in range(1, 5):
+		await tick(2)
+		tap_key(KEY_E)
+		await tick(2)
+		var destination: Button = current_scene.get_node("HUD/LevelMenu/Content/LevelButtons/Level%d" % level_number)
+		click(destination)
+		await tick(5)
+		var level = current_scene
+		if not check(level.scene_file_path == "res://level_%d.tscn" % level_number, "Left door opens Level %d" % level_number):
+			break
+		check(root.get_visible_rect().size == Vector2(800, 480), "Platformer levels use their original viewport")
+
+		# Arrange the exit prerequisites and walk the player into the real exit area.
+		match level_number:
+			1: level.has_door_key = true
+			2: level.freed = 2
+			4: level.caught = true
+		level.player.set_physics_process(false)
+		var exit: Area2D = level.get_node("Exit" if level_number == 4 else "Door")
+		level.player.position = exit.position
+		await tick(8)
+		check(level.finished, "Level %d detects exit completion" % level_number)
+		await tick(65)
+		if not check(current_scene.scene_file_path == SANCTUARY, "Level %d exit returns to the sanctuary" % level_number):
+			break
+		check(root.get_visible_rect().size == Vector2(640, 360), "Returning restores the sanctuary viewport")
+		check(current_scene.get_node_or_null("Witness") == null, "The return trip leaves the altar unsummoned")
+		check(mode.button_pressed, "Programmer Mode persists on the return trip")
+
+	if current_scene.scene_file_path == SANCTUARY:
+		var sanctuary = current_scene
+		var bram: CharacterBody2D = sanctuary.get_node("BramPlayer")
+		bram.position = Vector2(180, 320)
+		await tick(4)
+		tap_key(KEY_E)
+		check(sanctuary.get_node_or_null("Witness") == null, "E away from the altar leaves the boss unsummoned")
+		bram.position = sanctuary.get_node("Altar").position
+		await tick(4)
+		check(sanctuary.get_node_or_null("Witness") == null, "Walking to the altar alone does not summon the boss")
+		tap_key(KEY_E)
+		await tick(180)
+		var witness = sanctuary.get_node_or_null("Witness")
+		if check(witness != null and witness.visible and witness._tier == 4, "E at the altar starts a power level 4 fight"):
+			bram.position = sanctuary.get_node("Gate").position
+			await tick(4)
+			tap_key(KEY_E)
+			check(not sanctuary.get_node("HUD/LevelMenu").visible, "The entrance seals during the fight")
+			witness._phase = witness.Phase.EXPOSED
+			witness._ward_active = false
+			witness.take_damage(witness.health)
+			await tick(72)
+			tap_key(KEY_E)
+			check(sanctuary.get_node("HUD/LevelMenu").visible, "Defeating the Witness reopens the level picker")
+		check(not bram.take_damage(5) and bram.health == bram.max_health, "Programmer Mode protects Bram from Witness damage")
+	print("LEVEL TRAVEL CHECKS: ", "PASS" if failures == 0 else "%d FAILURES" % failures)
+	quit(0 if failures == 0 else 1)

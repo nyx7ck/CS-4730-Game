@@ -11,13 +11,14 @@ config_version=5
 [application]
 
 config/name="CS 4730 Game"
-run/main_scene="res://scenes/levels/level_5/level_5_playtest.tscn"
+run/main_scene="res://scenes/levels/level_5/false_sanctuary.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
 [autoload]
 
 RunMissions="*res://scripts/gameplay/run_missions.gd"
+ProgrammerMode="*res://scripts/programmer_mode.gd"
 
 [display]
 
@@ -71,4 +72,5 @@ restart_playtest={
 
 [rendering]
 
+textures/canvas_textures/default_texture_filter=0
 rendering_device/driver.windows="d3d12"
