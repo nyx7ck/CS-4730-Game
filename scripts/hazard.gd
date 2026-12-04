@@ -1,5 +1,13 @@
 extends Area2D
 
+const LevelTravel = preload("res://scripts/gameplay/level_travel.gd")
+const DEATH_CAUSES := {
+	"lava": RunMissions.Death.LAVA,
+	"poison": RunMissions.Death.POISON,
+	"spike": RunMissions.Death.SPIKES,
+	"blade": RunMissions.Death.BLADE,
+}
+
 @export_enum("lava", "poison", "spike", "blade") var kind := "lava"
 @export var size_tiles := Vector2i(3, 1)
 @export var time_on := 0.0
@@ -84,7 +92,7 @@ func _physics_process(delta: float) -> void:
 	for b in get_overlapping_bodies():
 		if b is CharacterBody2D:
 			dying = true
-			get_tree().reload_current_scene.call_deferred()
+			LevelTravel.reload_after_death.call_deferred(get_parent(), DEATH_CAUSES[kind])
 			return
 
 func _draw() -> void:

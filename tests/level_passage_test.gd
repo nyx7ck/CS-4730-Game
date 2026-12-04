@@ -87,7 +87,14 @@ func run() -> void:
 	check(missions.is_tunnel_discovered(missions.Tunnel.LAVA_SHAFT), "The lava shaft is remembered")
 	await press_e()
 	check_arrival(1, "LavaShaft")
+	prison = current_scene
+	check(not prison.get_node("Passages/LavaShaft").visible, "The Level 1 shaft stays hidden after discovery")
 	await press_e()
+	check(current_scene == prison, "E at the lava rim cannot descend after discovery")
+	prison.player.position = Vector2(148, 420)
+	prison.player.ai_active = true
+	prison.player.ai_dir = 1.0
+	await tick(40)
 	check_arrival(3, "LavaShaft")
 
 	await load_level(2)

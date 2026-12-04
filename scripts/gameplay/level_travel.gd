@@ -33,6 +33,19 @@ static func arrives_at(level: Node, passage: StringName) -> bool:
 static func use_platformer_view(tree: SceneTree) -> void:
 	tree.root.content_scale_size = Vector2i(800, 480)
 
+static func enter_platformer_level(tree: SceneTree, number: int) -> void:
+	use_platformer_view(tree)
+	RunMissions.discover_level(number)
+
+static func reload_after_death(level: Node, cause: RunMissions.Death) -> void:
+	if not level.is_inside_tree():
+		return
+	var tree := level.get_tree()
+	if tree.current_scene != level or level.finished:
+		return
+	RunMissions.record_death(cause)
+	tree.reload_current_scene()
+
 static func return_to_sanctuary_after_clear(level: Node) -> void:
 	var tree := level.get_tree()
 	await tree.create_timer(1.0, false).timeout

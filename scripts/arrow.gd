@@ -1,5 +1,7 @@
 extends Area2D
 
+const LevelTravel = preload("res://scripts/gameplay/level_travel.gd")
+
 var dir := Vector2.RIGHT
 var speed := 150.0
 var life := 8.0
@@ -19,7 +21,7 @@ func _on_body(b: Node) -> void:
 		return
 	if b is CharacterBody2D and not ProgrammerMode.enabled:
 		dead = true
-		get_tree().reload_current_scene.call_deferred()
+		LevelTravel.reload_after_death.call_deferred(get_parent(), RunMissions.Death.ARROW)
 	else:
 		queue_free()
 

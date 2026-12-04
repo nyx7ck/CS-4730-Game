@@ -22,7 +22,7 @@ var message_time := 0.0
 var _flash_was_down := false
 
 func _ready() -> void:
-	LevelTravel.use_platformer_view(get_tree())
+	LevelTravel.enter_platformer_level(get_tree(), 3)
 	var cam: Camera2D = $Player/Camera2D
 	cam.zoom = Vector2.ONE
 	cam.offset = Vector2.ZERO
@@ -87,7 +87,7 @@ func take_damage() -> void:
 	if health <= 0:
 		dying = true
 		player.set_physics_process(false)
-		get_tree().reload_current_scene.call_deferred()
+		LevelTravel.reload_after_death.call_deferred(self, RunMissions.Death.MONSTER)
 		return
 	invulnerable = 1.6
 	say("Careful! Jump over enemies, or land on their heads. HP: %d/3" % health, 2.0)

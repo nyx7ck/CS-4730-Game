@@ -27,7 +27,8 @@ func _physics_process(delta: float) -> void:
 	elapsed += delta
 	for body in get_overlapping_bodies():
 		if body == get_parent().get_node("Player") and not ProgrammerMode.enabled:
-			get_parent().reset_player()
+			var cause := RunMissions.Death.SPIKES if kind == "spike" else RunMissions.Death.LAVA
+			get_parent().reset_player(cause)
 	queue_redraw()
 
 func _draw() -> void:

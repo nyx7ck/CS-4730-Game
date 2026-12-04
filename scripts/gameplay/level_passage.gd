@@ -21,6 +21,9 @@ enum Appearance { VENT, ROPE, HATCH, CRACK, BREACH, SCENERY }
 @onready var _player: CharacterBody2D = _level.get_node("Player")
 
 func _ready() -> void:
+	if drop_zone.has_area():
+		hide()
+		set_process_unhandled_input(false)
 	if LevelTravel.arrives_at(_level, name):
 		_player.global_position = global_position
 

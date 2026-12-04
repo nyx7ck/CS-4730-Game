@@ -3,6 +3,7 @@ extends CanvasLayer
 const ACHIEVEMENTS := {
 	RunMissions.Mission.GOLD_COINS: ["All Gold Coins", "The Witness loses its Ward."],
 	RunMissions.Mission.SECRET_TUNNELS: ["All Four Secret Tunnels", "The Witness loses its diagonal beams."],
+	RunMissions.Mission.DEATHS: ["Death Collector", "The Witness loses its doubles."],
 }
 
 var _pending: Array[int] = []

@@ -332,7 +332,6 @@ position = Vector2(224, 420)
 script = ExtResource("11_passage")
 destination = 3
 tunnel = 0
-appearance = 1
 drop_zone = Rect2(-62, 25, 44, 36)
 
 [node name="UI" type="CanvasLayer" parent="."]

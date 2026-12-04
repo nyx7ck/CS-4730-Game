@@ -27,7 +27,7 @@ var has_sword := false
 var trap_fired := false
 
 func _ready() -> void:
-	LevelTravel.use_platformer_view(get_tree())
+	LevelTravel.enter_platformer_level(get_tree(), 2)
 	var cam: Camera2D = $Player/Camera2D
 	var z := cam_zoom
 	if z <= 0.0:

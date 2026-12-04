@@ -3,6 +3,7 @@ extends CharacterBody2D
 
 signal health_changed(current: int, maximum: int)
 signal died
+signal rolled
 
 enum Action { MOVE, ROLL, STRIKE, HURT, DEAD }
 
@@ -94,6 +95,7 @@ func _move(direction: float) -> void:
 		_begin_action(Action.ROLL, &"roll", 1.4)
 		velocity.x = _facing * ROLL_SPEED
 		_roll_cooldown = ROLL_DURATION + ROLL_RECOVERY
+		rolled.emit()
 	elif Input.is_action_just_pressed(&"strike"):
 		_begin_action(Action.STRIKE, &"strike")
 		velocity.x *= 0.55

@@ -1,5 +1,6 @@
 extends CharacterBody2D
 
+const LevelTravel = preload("res://scripts/gameplay/level_travel.gd")
 const SPEED := 90.0
 const JUMP_VELOCITY := -300.0
 const GRAVITY := 800.0
@@ -61,7 +62,7 @@ func recover_from_fall() -> void:
 		buffer = 0.0
 		$Camera2D.reset_smoothing()
 		return
-	get_tree().reload_current_scene()
+	LevelTravel.reload_after_death(get_parent(), RunMissions.Death.FALL)
 
 func bounce(speed: float) -> void:
 	velocity.y = -speed

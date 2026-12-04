@@ -22,7 +22,7 @@ var has_chest_key := false
 var has_door_key := false
 
 func _ready() -> void:
-	LevelTravel.use_platformer_view(get_tree())
+	LevelTravel.enter_platformer_level(get_tree(), 1)
 	var cam: Camera2D = $Player/Camera2D
 	var z := cam_zoom
 	if z <= 0.0:

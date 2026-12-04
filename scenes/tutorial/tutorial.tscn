@@ -1,0 +1,43 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/tutorial/tutorial.gd" id="1_tutorial"]
+[ext_resource type="TileSet" path="res://jail_tileset.tres" id="2_stone"]
+
+[node name="Tutorial" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1_tutorial")
+
+[node name="Terrain" type="TileMapLayer" parent="."]
+tile_set = ExtResource("2_stone")
+
+[node name="FloorCover" type="TileMapLayer" parent="."]
+z_index = 2
+collision_enabled = false
+tile_set = ExtResource("2_stone")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Progress" type="Label" parent="HUD"]
+offset_left = 49.0
+offset_top = 19.0
+theme_override_colors/font_color = Color(0.88, 0.66, 0.38, 1)
+theme_override_font_sizes/font_size = 11
+
+[node name="Title" type="Label" parent="HUD"]
+offset_left = 47.0
+offset_top = 36.0
+theme_override_colors/font_color = Color(0.98, 0.92, 0.78, 1)
+theme_override_font_sizes/font_size = 24
+
+[node name="Hint" type="Label" parent="HUD"]
+offset_left = 49.0
+offset_top = 84.0
+theme_override_colors/font_color = Color(0.83, 0.83, 0.87, 1)
+theme_override_font_sizes/font_size = 13
+
+[node name="Controls" type="Label" parent="HUD"]
+offset_left = 49.0
+offset_top = 329.0
+theme_override_colors/font_color = Color(0.73, 0.71, 0.78, 1)
+theme_override_font_sizes/font_size = 11
+text = "R  Retry lesson"

@@ -1,6 +1,9 @@
 extends Area2D
 
+signal defeated
+
 const MAX_HEALTH := 3
+@export var respawns := true
 
 var _health: int = MAX_HEALTH
 var _flash_left: float = 0.0
@@ -13,7 +16,9 @@ func take_damage(amount: int) -> void:
 	_health = maxi(0, _health - amount)
 	_flash_left = 0.14
 	if _health == 0:
-		_rebuild_left = 0.85
+		if respawns:
+			_rebuild_left = 0.85
+		defeated.emit()
 	queue_redraw()
 
 

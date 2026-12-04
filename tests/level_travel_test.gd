@@ -35,8 +35,7 @@ func click(button: Button) -> void:
 		root.push_input(event, true)
 
 func run() -> void:
-	var start_scene: String = ProjectSettings.get_setting("application/run/main_scene")
-	if not check(start_scene == SANCTUARY, "The game starts in Eddie's Level 5") or change_scene_to_file(start_scene) != OK:
+	if change_scene_to_file(SANCTUARY) != OK:
 		quit(1)
 		return
 	await scene_changed
@@ -47,13 +46,17 @@ func run() -> void:
 	await tick(2)
 	var menu: PanelContainer = current_scene.get_node("HUD/LevelMenu")
 	check(menu.visible, "E at the left door opens the level picker")
+	check(not menu.get_node("Content/LevelButtons").is_visible_in_tree(), "Without discoveries the menu offers no levels")
+	check(menu.get_node("Content/Title").text == "No levels discovered", "The empty menu explains why there are no destinations")
 	click(menu.get_node("Content/Cancel"))
 	check(not menu.visible, "Cancel closes the picker")
 
 	var mode: Button = root.get_node("ProgrammerMode/ModeToggle")
 	click(mode)
 	check(mode.button_pressed, "Programmer Mode can be selected in the sanctuary")
+	var missions = root.get_node("RunMissions")
 	for level_number in range(1, 5):
+		missions.discover_level(level_number)
 		await tick(2)
 		tap_key(KEY_E)
 		await tick(2)

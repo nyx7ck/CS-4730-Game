@@ -17,6 +17,7 @@ const TIER_NAMES := ["Easy", "Medium", "Hard", "Brutal", "Near impossible"]
 const MISSION_POWERS := {
 	RunMissions.Mission.SECRET_TUNNELS: Witness.Power.REFRACTION,
 	RunMissions.Mission.MINIONS: Witness.Power.DOUBLES,
+	RunMissions.Mission.DEATHS: Witness.Power.DOUBLES,
 	RunMissions.Mission.CHESTS: Witness.Power.WARD,
 	RunMissions.Mission.GOLD_COINS: Witness.Power.WARD,
 	RunMissions.Mission.HIDDEN_SEALS: Witness.Power.SWEEP,
@@ -59,6 +60,7 @@ var _witness: Witness
 @onready var _controls: Label = $HUD/Controls
 @onready var _level_menu: PanelContainer = $HUD/LevelMenu
 @onready var _level_buttons: VBoxContainer = $HUD/LevelMenu/Content/LevelButtons
+@onready var _level_menu_title: Label = $HUD/LevelMenu/Content/Title
 @onready var _cancel_button: Button = $HUD/LevelMenu/Content/Cancel
 
 
@@ -114,8 +116,19 @@ func _open_level_menu() -> void:
 	_player.velocity = Vector2.ZERO
 	_player.set_physics_process(false)
 	_gate_prompt.hide()
+	var first_destination: Button
+	for index in LevelTravel.PLATFORMER_LEVELS.size():
+		var button := _level_buttons.get_child(index) as Button
+		button.visible = RunMissions.is_level_discovered(index + 1)
+		if button.visible and first_destination == null:
+			first_destination = button
+	_level_buttons.visible = first_destination != null
+	_level_menu_title.text = "Return to a level" if first_destination else "No levels discovered"
 	_level_menu.show()
-	(_level_buttons.get_child(0) as Button).grab_focus()
+	_level_menu.reset_size()
+	_level_menu.position.y = (get_viewport_rect().size.y - _level_menu.size.y) * 0.5
+	var focus := first_destination if first_destination else _cancel_button
+	focus.grab_focus()
 
 
 func _close_level_menu() -> void:
@@ -124,6 +137,8 @@ func _close_level_menu() -> void:
 
 
 func _travel_to_level(index: int) -> void:
+	if not RunMissions.is_level_discovered(index + 1):
+		return
 	if get_tree().change_scene_to_file(LevelTravel.PLATFORMER_LEVELS[index]) != OK:
 		_close_level_menu()
 
@@ -253,6 +268,7 @@ func _on_player_died() -> void:
 		return
 	_phase = Phase.LOST
 	_witness.stop_fight()
+	RunMissions.record_death(RunMissions.Death.WITNESS)
 	_cue.text = "Bram fell. Press R to try again."
 
 

@@ -9,7 +9,7 @@ var sparkle_time := 0.0
 @onready var player: CharacterBody2D = $Player
 
 func _ready() -> void:
-	LevelTravel.use_platformer_view(get_tree())
+	LevelTravel.enter_platformer_level(get_tree(), 4)
 	var cam: Camera2D = $Player/Camera2D
 	cam.zoom = Vector2.ONE
 	cam.offset = Vector2.ZERO
@@ -26,11 +26,13 @@ func say(value: String, duration := 2.5) -> void:
 	$UI/Message.text = value
 	message_time = duration
 
-func reset_player() -> void:
+func reset_player(cause: RunMissions.Death) -> void:
 	if finished:
 		return
 	player.position = Vector2(68,436)
 	player.velocity = Vector2.ZERO
+	if not ProgrammerMode.enabled:
+		RunMissions.record_death(cause)
 	say("Watch the stunt hazards! The warhounds are immune.")
 
 func attempt_catch() -> void:
@@ -77,7 +79,7 @@ func _physics_process(delta: float) -> void:
 		get_tree().reload_current_scene()
 		return
 	if player.position.y > 510:
-		reset_player()
+		reset_player(RunMissions.Death.FALL)
 	message_time = maxf(0.0,message_time-delta)
 	if message_time <= 0.0:
 		$UI/Message.text = "Real warhound caught! Head to the exit." if caught else "Find the real warhound.  E = catch  |  R = restart"
