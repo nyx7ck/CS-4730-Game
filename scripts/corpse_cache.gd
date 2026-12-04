@@ -65,7 +65,7 @@ func _physics_process(delta: float) -> void:
 func _draw() -> void:
 	if state != State.HIDDEN or not level.has_flashlight or not level.flashlight_on:
 		return
-	var facing := -1.0 if player.get_node("Sprite2D").flip_h else 1.0
+	var facing := -1.0 if player.is_facing_left() else 1.0
 	var offset := position - player.position
 	if offset.length() > 180 or offset.x * facing < 0 or absf(offset.y) > 45:
 		return

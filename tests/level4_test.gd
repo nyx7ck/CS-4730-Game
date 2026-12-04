@@ -29,7 +29,8 @@ func run() -> void:
 		check(dog.get_node("Sprite2D").texture == dogs[0].get_node("Sprite2D").texture,"Identical dog appearance")
 		check(dog.collision_layer == 2,"Dogs excluded from player-only damage areas")
 	check(real_count == 1,"Exactly one hidden real identity")
-	check(player.get_node("Sprite2D").texture.resource_path == "res://assets/cavman_spritesheet.png","Original cav man preserved")
+	var bram_sprite: AnimatedSprite2D = player.get_node("AnimatedSprite2D")
+	check(bram_sprite.sprite_frames.resource_path == "res://assets/characters/bram/bram_frames.tres","Carnival uses Bram's animations")
 	var max_rise := 0.0
 	var speed_seen := 0.0
 	var starts := []
@@ -50,7 +51,9 @@ func run() -> void:
 	player.velocity = Vector2.ZERO
 	await tick(3)
 	player.ai_jump = true
-	await tick(42)
+	await tick(4)
+	check(bram_sprite.animation == &"airborne", "Bram takes his airborne pose on a jump")
+	await tick(38)
 	check(absf(player.position.y-388.0) < 1.0,"First catwalk can be reached from below")
 	player.ai_jump = false
 	await tick(2)

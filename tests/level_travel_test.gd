@@ -42,6 +42,7 @@ func run() -> void:
 	await scene_changed
 	await tick(4)
 	check(current_scene.get_node_or_null("Witness") == null, "The Witness has not spawned on arrival")
+	var bram_frames: SpriteFrames = current_scene.get_node("BramPlayer/AnimatedSprite2D").sprite_frames
 	tap_key(KEY_E)
 	await tick(2)
 	var menu: PanelContainer = current_scene.get_node("HUD/LevelMenu")
@@ -63,6 +64,9 @@ func run() -> void:
 		if not check(level.scene_file_path == "res://level_%d.tscn" % level_number, "Left door opens Level %d" % level_number):
 			break
 		check(root.get_visible_rect().size == Vector2(800, 480), "Platformer levels use their original viewport")
+		var player_sprite: AnimatedSprite2D = level.player.get_node_or_null("AnimatedSprite2D")
+		check(player_sprite != null and player_sprite.visible and player_sprite.sprite_frames == bram_frames,
+			"Level %d uses the same Bram art as the sanctuary" % level_number)
 
 		# Arrange the exit prerequisites and walk the player into the real exit area.
 		match level_number:

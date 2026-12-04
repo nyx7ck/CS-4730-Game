@@ -9,6 +9,7 @@ extends Area2D
 @export var move_y := 0.0
 @export var move_period := 4.0
 @export var move_phase := 0.0
+@export var is_decoy := false
 
 const TILE := 16
 const WARN := 0.7
@@ -78,7 +79,7 @@ func _physics_process(delta: float) -> void:
 		position.x = origin.x + move_x * wave
 	if move_y != 0.0:
 		position.y = origin.y + move_y * wave
-	if not active or dying or ProgrammerMode.enabled:
+	if not active or dying or ProgrammerMode.enabled or is_decoy:
 		return
 	for b in get_overlapping_bodies():
 		if b is CharacterBody2D:

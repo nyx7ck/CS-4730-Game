@@ -1,6 +1,8 @@
 extends Node2D
 
 const LevelTravel = preload("res://scripts/gameplay/level_travel.gd")
+const Coin = preload("res://scripts/coin.gd")
+const GOLD_LEVEL := 2
 
 const TRAP_TRIGGER_CELLS: Array[Vector2i] = [Vector2i(25, 9), Vector2i(26, 9), Vector2i(27, 9)]
 const TRAP_BREAK_CELLS: Array[Vector2i] = [Vector2i(23, 9), Vector2i(24, 9), Vector2i(25, 9), Vector2i(26, 9)]
@@ -52,10 +54,11 @@ func _ready() -> void:
 	$Sword.picked.connect(_on_sword_picked)
 	$Door.entered.connect(_on_door_entered)
 	message.text = "R = restart"
-	_spawn_coins()
+	Coin.spawn_gold(self, GOLD_LEVEL, _coin_positions, _on_coin_collected)
+	coins = RunMissions.gold_collected(GOLD_LEVEL)
 	_update_stats()
 
-func _spawn_coins() -> void:
+func _coin_positions() -> Array[Vector2]:
 	var cells: Array[Vector2i] = []
 	var sword_floor := layer.local_to_map(layer.to_local($Sword.global_position))
 	var door_column := layer.local_to_map(layer.to_local($Door.global_position)).x
@@ -73,7 +76,7 @@ func _spawn_coins() -> void:
 			continue
 		cells.append(c)
 	cells.shuffle()
-	var avoid: Array[Vector2] = [player.position, $Door.position]
+	var avoid: Array[Vector2] = [player.spawn_position, $Door.position]
 	for n in get_tree().get_nodes_in_group("no_coin"):
 		avoid.append(n.position)
 	var placed: Array[Vector2] = []
@@ -97,11 +100,7 @@ func _spawn_coins() -> void:
 		if not ok:
 			continue
 		placed.append(p)
-		var coin := Area2D.new()
-		coin.set_script(preload("res://scripts/coin.gd"))
-		coin.position = p
-		coin.collected.connect(_on_coin_collected)
-		add_child(coin)
+	return placed
 
 func _on_coin_collected() -> void:
 	coins += 1
@@ -120,6 +119,9 @@ func _on_cage_touched(cage: Area2D) -> void:
 		freed += 1
 		cage.open()
 		message.text = "Cage unlocked! (%d/2 freed)" % freed
+		if cage == $Cage2:
+			RunMissions.discover_tunnel(RunMissions.Tunnel.LAB_CHUTE)
+			message.text += "  The prisoner opened a floor hatch."
 		_update_stats()
 	elif keys_held > 0:
 		message.text = "This key doesn't fit this cage."
@@ -133,7 +135,7 @@ func _on_sword_picked() -> void:
 	_update_stats()
 
 func _update_stats() -> void:
-	stats.text = "Coins: %d    Keys: %d" % [coins, keys_held]
+	stats.text = "Coins: %d    Keys: %d    Gold: %d/%d" % [coins, keys_held, RunMissions.gold_collected(GOLD_LEVEL), RunMissions.gold_total(GOLD_LEVEL)]
 
 func _on_door_entered(_unlocked: bool) -> void:
 	if finished:

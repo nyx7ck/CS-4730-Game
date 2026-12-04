@@ -1,13 +1,14 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/level4.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/carnival/backdrop.png" id="2"]
 [ext_resource type="TileSet" path="res://carnival_tileset.tres" id="3"]
-[ext_resource type="PackedScene" path="res://player.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/player/bram_platformer.tscn" id="4"]
 [ext_resource type="Script" path="res://scripts/warhound.gd" id="5"]
 [ext_resource type="Texture2D" path="res://assets/carnival/warhound.png" id="6"]
 [ext_resource type="Texture2D" path="res://assets/carnival/exit.png" id="7"]
 [ext_resource type="Script" path="res://scripts/carnival_hazard.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/gameplay/level_passage.gd" id="9_passage"]
 
 [sub_resource type="RectangleShape2D" id="DogShape"]
 size = Vector2(28, 20)
@@ -127,6 +128,23 @@ collision_mask = 1
 script = ExtResource("8")
 kind = "lava"
 width = 48.0
+
+[node name="Passages" type="Node2D" parent="."]
+z_index = -1
+
+[node name="LabChute" type="Node2D" parent="Passages"]
+position = Vector2(216, 436)
+script = ExtResource("9_passage")
+destination = 2
+tunnel = 1
+appearance = 5
+
+[node name="CaveSeam" type="Node2D" parent="Passages"]
+position = Vector2(44, 436)
+script = ExtResource("9_passage")
+destination = 3
+tunnel = 2
+appearance = 3
 
 [node name="UI" type="CanvasLayer" parent="."]
 [node name="Stats" type="Label" parent="UI"]

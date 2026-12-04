@@ -24,7 +24,7 @@ func _process(_delta: float) -> void:
 	visible = level.has_flashlight
 	if not visible:
 		return
-	scale.x = -1.0 if get_parent().get_node("Sprite2D").flip_h else 1.0
+	scale.x = -1.0 if get_parent().is_facing_left() else 1.0
 	light.enabled = level.flashlight_on
 	queue_redraw()
 

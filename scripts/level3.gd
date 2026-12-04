@@ -1,7 +1,8 @@
 extends Node2D
 
-const COIN_SCRIPT = preload("res://scripts/coin.gd")
+const Coin = preload("res://scripts/coin.gd")
 const LevelTravel = preload("res://scripts/gameplay/level_travel.gd")
+const GOLD_LEVEL := 3
 const START_HINT := "R = restart  |  E = interact"
 const LIT_CAVE_COLOR := Color(0.87, 0.76, 0.79, 1.0)
 
@@ -35,26 +36,22 @@ func _ready() -> void:
 	$HiddenCache.opened.connect(_on_cache_opened)
 	for enemy in get_tree().get_nodes_in_group("cave_enemies"):
 		enemy.defeated.connect(_on_enemy_defeated)
-	_spawn_coins()
+	Coin.spawn_gold(self, GOLD_LEVEL, _coin_positions, _on_coin_collected)
+	coins = RunMissions.gold_collected(GOLD_LEVEL)
 	_update_stats()
 	_update_lighting()
 	say("Explore left for a flashlight. Climb the right ledges to the door.", 5.0)
 
-func _spawn_coins() -> void:
+func _coin_positions() -> Array[Vector2]:
 	# Optional ledges reward exploration; the main floor remains forgiving.
-	for p in [Vector2(328, 402), Vector2(550, 402), Vector2(694, 402), Vector2(174, 354), Vector2(306, 306), Vector2(174, 258), Vector2(310, 210), Vector2(170, 162), Vector2(110, 114), Vector2(620, 354), Vector2(710, 306), Vector2(420, 258), Vector2(610, 226), Vector2(700, 210), Vector2(600, 178)]:
-		var coin := Area2D.new()
-		coin.set_script(COIN_SCRIPT)
-		coin.position = p
-		coin.collected.connect(_on_coin_collected)
-		add_child(coin)
+	return [Vector2(328, 402), Vector2(550, 402), Vector2(694, 402), Vector2(174, 354), Vector2(306, 306), Vector2(174, 258), Vector2(310, 210), Vector2(170, 162), Vector2(110, 114), Vector2(620, 354), Vector2(710, 306), Vector2(420, 258), Vector2(610, 226), Vector2(700, 210), Vector2(600, 178)]
 
 func say(text: String, duration := 3.0) -> void:
 	message.text = text
 	message_time = duration
 
 func _update_stats() -> void:
-	stats.text = "Coins: %d    Keys: 0" % coins
+	stats.text = "Coins: %d    Keys: 0    Gold: %d/%d" % [coins, RunMissions.gold_collected(GOLD_LEVEL), RunMissions.gold_total(GOLD_LEVEL)]
 	health_label.text = "HP: %d/3" % health
 
 func _on_coin_collected() -> void:

@@ -68,6 +68,9 @@ func bounce(speed: float) -> void:
 	springing = true
 	coyote = 0.0
 
+func is_facing_left() -> bool:
+	return sprite.flip_h
+
 func _animate(dir: float, delta: float) -> void:
 	if dir != 0.0:
 		sprite.flip_h = dir < 0.0

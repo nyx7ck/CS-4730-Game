@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="TileSet" path="res://lab_tileset.tres" id="1"]
-[ext_resource type="PackedScene" path="res://player.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/player/bram_platformer.tscn" id="2"]
 [ext_resource type="Script" path="res://scripts/level2.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/hazard.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/key.gd" id="5"]
@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://scripts/spring.gd" id="10"]
 [ext_resource type="Script" path="res://scripts/sword.gd" id="9"]
 [ext_resource type="Script" path="res://scripts/shooter.gd" id="11"]
+[ext_resource type="Script" path="res://scripts/gameplay/level_passage.gd" id="13_passage"]
 
 [sub_resource type="RectangleShape2D" id="key_shape"]
 size = Vector2(10, 10)
@@ -268,6 +269,23 @@ phase = 3.0
 
 [node name="Player" parent="." instance=ExtResource("2")]
 position = Vector2(56, 611)
+
+[node name="Passages" type="Node2D" parent="."]
+z_index = -1
+
+[node name="ServicePassage" type="Node2D" parent="Passages"]
+position = Vector2(116, 564)
+script = ExtResource("13_passage")
+destination = 1
+tunnel = 3
+visibility_distance = 90.0
+
+[node name="LabChute" type="Node2D" parent="Passages"]
+position = Vector2(650, 612)
+script = ExtResource("13_passage")
+destination = 4
+tunnel = 1
+appearance = 2
 
 [node name="UI" type="CanvasLayer" parent="."]
 

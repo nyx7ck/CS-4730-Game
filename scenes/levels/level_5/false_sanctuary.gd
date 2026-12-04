@@ -18,6 +18,7 @@ const MISSION_POWERS := {
 	RunMissions.Mission.SECRET_TUNNELS: Witness.Power.REFRACTION,
 	RunMissions.Mission.MINIONS: Witness.Power.DOUBLES,
 	RunMissions.Mission.CHESTS: Witness.Power.WARD,
+	RunMissions.Mission.GOLD_COINS: Witness.Power.WARD,
 	RunMissions.Mission.HIDDEN_SEALS: Witness.Power.SWEEP,
 }
 const POWER_LABELS := {
@@ -157,14 +158,12 @@ func _select_preview_tier(event: InputEventKey) -> void:
 
 
 func _selected_powers() -> int:
-	if not enable_difficulty_preview:
-		return Witness.ALL_POWERS
-	if _preview_tier >= 0:
+	if enable_difficulty_preview and _preview_tier >= 0:
 		return Witness.PREVIEW_POWERS[_preview_tier]
-	var powers := 0
+	var powers := Witness.ALL_POWERS
 	for mission: int in MISSION_POWERS:
-		if not RunMissions.is_complete(mission):
-			powers |= MISSION_POWERS[mission]
+		if RunMissions.is_complete(mission):
+			powers &= ~int(MISSION_POWERS[mission])
 	return powers
 
 

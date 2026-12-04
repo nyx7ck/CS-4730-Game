@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 
 RunMissions="*res://scripts/gameplay/run_missions.gd"
 ProgrammerMode="*res://scripts/programmer_mode.gd"
+AchievementPopup="*res://scenes/ui/achievement_popup.tscn"
 
 [display]
 

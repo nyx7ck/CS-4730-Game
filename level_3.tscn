@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="TileSet" path="res://crimson_tileset.tres" id="1"]
-[ext_resource type="PackedScene" path="res://player.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/player/bram_platformer.tscn" id="2"]
 [ext_resource type="Script" path="res://scripts/level3.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/crimson/backdrop.png" id="4"]
 [ext_resource type="Texture2D" path="res://assets/crimson/objects.png" id="5"]
@@ -13,9 +13,13 @@
 [ext_resource type="Script" path="res://scripts/flashlight_beam.gd" id="11"]
 [ext_resource type="Texture2D" path="res://assets/crimson/personal_light.png" id="12"]
 [ext_resource type="Texture2D" path="res://assets/crimson/sign.png" id="13"]
+[ext_resource type="Script" path="res://scripts/gameplay/level_passage.gd" id="14_passage"]
 
 [sub_resource type="RectangleShape2D" id="door_shape"]
 size = Vector2(22, 44)
+
+[sub_resource type="CanvasItemMaterial" id="PassageMaterial"]
+light_mode = 1
 
 [node name="Level3" type="Node2D"]
 script = ExtResource("3")
@@ -131,6 +135,30 @@ kind = "bat"
 patrol_distance = 70.0
 speed = 28.0
 phase = 2.0
+
+[node name="Passages" type="Node2D" parent="."]
+z_index = -1
+material = SubResource("PassageMaterial")
+
+[node name="LavaShaft" type="Node2D" parent="Passages"]
+use_parent_material = true
+position = Vector2(184, 404)
+script = ExtResource("14_passage")
+destination = 1
+tunnel = 0
+appearance = 1
+visibility_distance = 75.0
+
+[node name="CaveSeam" type="Node2D" parent="Passages"]
+use_parent_material = true
+position = Vector2(745, 404)
+script = ExtResource("14_passage")
+destination = 4
+tunnel = 2
+appearance = 3
+clue = "SOLID ROCK"
+reveal_in_flashlight = true
+visibility_distance = 75.0
 
 [node name="UI" type="CanvasLayer" parent="."]
 

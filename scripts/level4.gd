@@ -5,7 +5,6 @@ const LevelTravel = preload("res://scripts/gameplay/level_travel.gd")
 var caught := false
 var finished := false
 var message_time := 0.0
-var _catch_down := false
 var sparkle_time := 0.0
 @onready var player: CharacterBody2D = $Player
 
@@ -79,15 +78,15 @@ func _physics_process(delta: float) -> void:
 		return
 	if player.position.y > 510:
 		reset_player()
-	var down := Input.is_physical_key_pressed(KEY_E)
-	if down and not _catch_down:
-		attempt_catch()
-	_catch_down = down
 	message_time = maxf(0.0,message_time-delta)
 	if message_time <= 0.0:
 		$UI/Message.text = "Real warhound caught! Head to the exit." if caught else "Find the real warhound.  E = catch  |  R = restart"
 	sparkle_time += delta
 	queue_redraw()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"interact"):
+		attempt_catch()
 
 func _draw() -> void:
 	# Animated bulbs on the actual catwalk fascia, below the walking surface.

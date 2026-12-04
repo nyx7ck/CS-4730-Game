@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://player.tscn" id="1_platformer"]
+[ext_resource type="Script" path="res://scenes/player/bram_platformer.gd" id="2_bram"]
+[ext_resource type="SpriteFrames" path="res://assets/characters/bram/bram_frames.tres" id="3_frames"]
+
+[node name="BramPlatformer" instance=ExtResource("1_platformer")]
+script = ExtResource("2_bram")
+
+[node name="Sprite2D" parent="." index="0"]
+visible = false
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." index="3"]
+texture_filter = 1
+scale = Vector2(0.17, 0.17)
+sprite_frames = ExtResource("3_frames")
+animation = &"idle"
+autoplay = "idle"

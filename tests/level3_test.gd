@@ -42,7 +42,7 @@ func key(code: int, down: bool) -> void:
 func run() -> void:
 	packed = load("res://level_3.tscn")
 	var easy = fresh()
-	check(easy.player.get_node("Sprite2D").texture.resource_path == "res://assets/cavman_spritesheet.png", "Original cav man retained")
+	check(easy.player.get_node("AnimatedSprite2D").sprite_frames.resource_path == "res://assets/characters/bram/bram_frames.tres", "Cave uses Bram's animations")
 	check(easy.get_node("CaveTint").color == Color.BLACK, "Uncollected flashlight leaves the rest of the cave black")
 	check(easy.get_node("Player/PersonalLight").enabled, "Personal light starts enabled")
 	check(is_equal_approx(easy.get_node("Player/PersonalLight").texture_scale, 0.42), "Personal visibility is limited to roughly 40 pixels")
@@ -116,7 +116,15 @@ func run() -> void:
 	check(lamp.get_node("CaveTint").color == lamp.LIT_CAVE_COLOR, "Pickup immediately illuminates the entire map")
 	check(not lamp.get_node("Player/PersonalLight").enabled, "Full-map lighting replaces the personal light")
 	await tick(2)
-	check(lamp.get_node("Player/FlashlightBeam").visible, "Equipped flashlight is visible")
+	var beam: Node2D = lamp.get_node("Player/FlashlightBeam")
+	var bram_sprite: AnimatedSprite2D = lamp.player.get_node("AnimatedSprite2D")
+	check(bram_sprite.animation == &"idle", "Bram idles when movement stops")
+	check(beam.visible and beam.scale.x < 0.0, "Equipped flashlight follows Bram facing left")
+	lamp.player.ai_dir = 1
+	await tick(2)
+	lamp.player.ai_dir = 0
+	check(bram_sprite.animation == &"run", "Bram runs while moving on the ground")
+	check(beam.scale.x > 0.0, "Equipped flashlight turns right with Bram")
 	key(KEY_F, true)
 	await tick(2)
 	check(not lamp.flashlight_on, "F switches light off")
