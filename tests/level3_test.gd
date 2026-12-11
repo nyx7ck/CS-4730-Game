@@ -19,6 +19,7 @@ func tick(count: int) -> void:
 		await process_frame
 
 func fresh(combat := true):
+	root.get_node("RunMissions").reset_run()
 	var level = packed.instantiate()
 	root.add_child(level)
 	current_scene = level
@@ -40,6 +41,7 @@ func key(code: int, down: bool) -> void:
 	Input.parse_input_event(event)
 
 func run() -> void:
+	root.get_node("StoryUI").quiet_mode = true
 	packed = load("res://level_3.tscn")
 	var easy = fresh()
 	check(easy.player.get_node("AnimatedSprite2D").sprite_frames.resource_path == "res://assets/characters/bram/bram_frames.tres", "Cave uses Bram's animations")
@@ -47,8 +49,7 @@ func run() -> void:
 	check(easy.get_node("Player/PersonalLight").enabled, "Personal light starts enabled")
 	check(is_equal_approx(easy.get_node("Player/PersonalLight").texture_scale, 0.42), "Personal visibility is limited to roughly 40 pixels")
 	check(easy.get_node("Player/PersonalLight").get_parent() == easy.player, "Personal light follows the player")
-	check(easy.get_node("Sign").position == Vector2(392, 396), "Sign is at the marked ground position")
-	check(easy.get_node("Sign/Label").text == "", "Sign has no placeholder content")
+	check(not easy.has_node("Sign"), "Blank sign moved to the prison ward")
 	check(easy.get_node("Flashlight").position.x < easy.player.position.x and easy.player.position.x < easy.get_node("Door").position.x, "Flashlight is opposite the exit")
 	check(easy.get_node("Door").position == Vector2(752, 200), "Door moved to the marked high right platform")
 	easy.player.ai_dir = 1

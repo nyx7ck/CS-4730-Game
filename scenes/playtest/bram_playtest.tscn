@@ -103,7 +103,7 @@ offset_left = 26.0
 offset_top = 43.0
 theme_override_colors/font_color = Color(0.75, 0.80, 0.84, 1)
 theme_override_font_sizes/font_size = 12
-text = "Jump or roll across the embers, then strike the training dummy."
+text = "Jump across the embers, then strike the training dummy."
 
 [node name="Controls" type="Label" parent="HUD"]
 offset_left = 16.0
@@ -111,5 +111,5 @@ offset_top = 332.0
 offset_right = 624.0
 theme_override_colors/font_color = Color(0.84, 0.87, 0.88, 1)
 theme_override_font_sizes/font_size = 12
-text = "A / D or arrows   Move     Space   Jump     Shift   Roll     J   Strike     R   Reset"
+text = "A / D or arrows   Move     Space   Jump     A / X   Attack     R   Reset"
 horizontal_alignment = 1

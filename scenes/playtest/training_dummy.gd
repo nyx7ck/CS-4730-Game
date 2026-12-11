@@ -1,19 +1,25 @@
 extends Area2D
 
 signal defeated
+signal weapon_hit(weapon: int)
 
 const MAX_HEALTH := 3
 @export var respawns := true
 
-var _health: int = MAX_HEALTH
+var _health: float = MAX_HEALTH
 var _flash_left: float = 0.0
 var _rebuild_left: float = 0.0
 
 
-func take_damage(amount: int) -> void:
+func receive_weapon_hit(amount: float, weapon: int) -> void:
+	if _health <= 0: return
+	take_damage(amount)
+	weapon_hit.emit(weapon)
+
+func take_damage(amount: float) -> void:
 	if _health == 0:
 		return
-	_health = maxi(0, _health - amount)
+	_health = maxf(0.0, _health - amount)
 	_flash_left = 0.14
 	if _health == 0:
 		if respawns:
@@ -48,5 +54,5 @@ func _draw() -> void:
 	var center_color := Color("fff0cb") if _flash_left > 0.0 else Color("e5b46f")
 	draw_colored_polygon(PackedVector2Array([Vector2(0, -28), Vector2(6, -22), Vector2(0, -16), Vector2(-6, -22)]), center_color)
 	for index in MAX_HEALTH:
-		var color := Color("e0b674") if index < _health else Color("554651")
-		draw_rect(Rect2(-12 + 9 * index, -49, 6, 3), color)
+		draw_rect(Rect2(-12 + 9 * index, -49, 6, 3), Color("554651"))
+		draw_rect(Rect2(-12 + 9 * index, -49, 6 * clampf(_health-index,0,1), 3), Color("e0b674"))

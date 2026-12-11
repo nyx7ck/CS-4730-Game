@@ -7,7 +7,8 @@ const AttackField = preload("res://scenes/levels/level_5/witness_attack_field.gd
 const WITNESS_SCENE = preload("res://scenes/levels/level_5/witness.tscn")
 const LevelTravel = preload("res://scripts/gameplay/level_travel.gd")
 
-enum Phase { ARRIVAL, SUMMONING, FIGHT, WON, LOST }
+enum Phase { ARRIVAL, SUMMONING, FIGHT, WON, LOST, AFTERMATH, CREDITS }
+const CREDITS_SCENE := "res://scenes/ending/credits.tscn"
 
 const INTRO_DURATION := 2.6
 const MASK_REVEAL_START := 1.05
@@ -16,11 +17,9 @@ const COMBAT_TINT := Color("9468a4")
 const TIER_NAMES := ["Easy", "Medium", "Hard", "Brutal", "Near impossible"]
 const MISSION_POWERS := {
 	RunMissions.Mission.SECRET_TUNNELS: Witness.Power.REFRACTION,
-	RunMissions.Mission.MINIONS: Witness.Power.DOUBLES,
 	RunMissions.Mission.DEATHS: Witness.Power.DOUBLES,
-	RunMissions.Mission.CHESTS: Witness.Power.WARD,
 	RunMissions.Mission.GOLD_COINS: Witness.Power.WARD,
-	RunMissions.Mission.HIDDEN_SEALS: Witness.Power.SWEEP,
+	RunMissions.Mission.STONE_SWORD: Witness.Power.SWEEP,
 }
 const POWER_LABELS := {
 	Witness.Power.REFRACTION: "Diagonals",
@@ -38,6 +37,11 @@ var _clock: float = 0.0
 var _intro_time: float = 0.0
 var _victory_time: float = 0.0
 var _fight_powers: int = 0
+var _fight_route := "feral"
+var _companion: Area2D
+var _boss_fallen := false
+var _retry_pending := false
+var _spirit_flame: Node2D
 var _witness: Witness
 
 @onready var _altar: SanctuaryAltar = $Altar
@@ -65,6 +69,28 @@ var _witness: Witness
 
 
 func _ready() -> void:
+	StoryUI.enter_level(self,5)
+	_witness_health.step = 0.0
+	_room_title.hide()
+	_status.hide()
+	_power_names.hide()
+	_controls.hide()
+	_gate_sign.text = ""
+	_gate_sign.hide()
+	_gate_prompt.text = ""
+	_gate_prompt.hide()
+	_prompt.text = ""
+	_prompt.hide()
+	_spirit_flame = Node2D.new()
+	_spirit_flame.name = "SpiritFlame"
+	_spirit_flame.set_script(preload("res://scripts/gameplay/spirit_flame.gd"))
+	_spirit_flame.position = Vector2(0,-66)
+	_altar.add_child(_spirit_flame)
+	_spirit_flame.set_active(not RunMissions.has_flag("ending_complete"))
+	if RunMissions.has_flag("ending_complete"):
+		_phase = Phase.WON
+		_victory_time = GATE_REOPEN_TIME
+		_prepare_final_exit()
 	get_tree().root.content_scale_size = Vector2i(640, 360)
 	_player.health_changed.connect(_update_player_health)
 	_player.died.connect(_on_player_died)
@@ -76,23 +102,36 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	_prompt.visible = not _level_menu.visible and _can_activate_altar()
-	_gate_prompt.visible = not _level_menu.visible and _can_use_gate()
+	if _phase == Phase.LOST: _cue.text = _retry_hint()
+	_prompt.hide()
+	_gate_prompt.hide()
+	_gate_sign.hide()
+	_spirit_flame.set_active(_phase == Phase.ARRIVAL and not _level_menu.visible)
+
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _phase == Phase.CREDITS:
+		get_viewport().set_input_as_handled()
+		return
+	if _phase == Phase.LOST:
+		if event.is_action_pressed("interact") and not _retry_pending:
+			_retry_pending = true
+			get_viewport().set_input_as_handled()
+			get_tree().reload_current_scene.call_deferred()
+		return
 	if _level_menu.visible:
 		if event.is_action_pressed(&"ui_cancel"):
 			_close_level_menu()
 			get_viewport().set_input_as_handled()
 		return
 
-	if event.is_action_pressed(&"restart_playtest"):
-		get_viewport().set_input_as_handled()
-		get_tree().reload_current_scene()
-	elif event.is_action_pressed(&"interact"):
+	if event.is_action_pressed(&"interact"):
 		if _can_use_gate():
-			_open_level_menu()
+			if _phase == Phase.WON:
+				_begin_credits()
+			else:
+				_open_level_menu()
 		elif _can_activate_altar():
 			_summon_witness()
 		else:
@@ -113,6 +152,8 @@ func _can_use_gate() -> bool:
 
 
 func _open_level_menu() -> void:
+	if _phase != Phase.ARRIVAL or RunMissions.has_flag("ending_complete"):
+		return
 	_player.velocity = Vector2.ZERO
 	_player.set_physics_process(false)
 	_gate_prompt.hide()
@@ -137,13 +178,22 @@ func _close_level_menu() -> void:
 
 
 func _travel_to_level(index: int) -> void:
-	if not RunMissions.is_level_discovered(index + 1):
+	if _phase != Phase.ARRIVAL or RunMissions.has_flag("ending_complete") or not RunMissions.is_level_discovered(index + 1):
 		return
-	if get_tree().change_scene_to_file(LevelTravel.PLATFORMER_LEVELS[index]) != OK:
+	if LevelTravel.return_to_level(get_tree(), index) != OK:
 		_close_level_menu()
 
 
 func _summon_witness() -> void:
+	if RunMissions.has_flag("ending_complete"):
+		StoryUI.speak("Bram",["It is over. There is nothing left to summon."])
+		return
+	_fight_route = RunMissions.final_route()
+	if RunMissions.has_flag("witness_defeated"):
+		_fight_route = str(RunMissions.story.get("final_route",_fight_route))
+		_boss_fallen = true
+		_resolve_after_boss()
+		return
 	_fight_powers = _selected_powers()
 	_phase = Phase.SUMMONING
 	_prompt.hide()
@@ -212,17 +262,14 @@ func _process(delta: float) -> void:
 		_gate.set_seal_progress(1.0 - release)
 		_backdrop.modulate = COMBAT_TINT.lerp(Color.WHITE, release)
 		if _victory_time >= GATE_REOPEN_TIME:
-			_gate_sign.text = "LEVELS"
-			_gate_sign.modulate = Color.WHITE
+			_prepare_final_exit()
 	_altar.animate_ritual(_clock, _intro_time)
 
 
 func _animate_intro() -> void:
 	var seal := smoothstep(0.03, 0.48, _intro_time)
 	_gate.set_seal_progress(seal)
-	if seal >= 1.0 and _gate_sign.text != "SEALED":
-		_gate_sign.text = "SEALED"
-		_gate_sign.modulate = Color("dfaabf")
+	if seal >= 1.0:
 		_status.text = "The altar is waking."
 
 	var room_shift := smoothstep(0.16, 1.45, _intro_time)
@@ -241,9 +288,15 @@ func _start_fight() -> void:
 	_witness_health.show()
 	_player_health.show()
 	_cue.show()
-	_controls.text = "A / D or arrows   Move     Space   Jump     Shift   Roll     J   Strike     R   Restart"
+	_controls.text = "Left stick / A-D   Move     Y / Space   Jump     A / X   Attack     B / Q   Switch"
 	_update_player_health(_player.health, _player.max_health)
 	_witness.begin_fight(_player, _field, _fight_powers, _witness_landing.position)
+	if _fight_route == "ally":
+		_spawn_companion("ally")
+		StoryUI.once("ally_arrival","Stranger",["You opened my cage. Now let me stand beside you.","You still do not remember me, do you? Stay close. We will face this together."])
+	elif _fight_route == "feral" and not RunMissions.has_flag("dog_dead"):
+		_spawn_companion("feral")
+		StoryUI.once("feral_arrival","Bram",["The hound! Why is it answering the Witness?", "It cannot recognize me. The altar has given it another master."])
 
 
 func _update_player_health(current: int, maximum: int) -> void:
@@ -253,7 +306,7 @@ func _update_player_health(current: int, maximum: int) -> void:
 		_status.text = "Bram  %d / %d" % [current, maximum]
 
 
-func _update_witness_health(current: int, maximum: int) -> void:
+func _update_witness_health(current: float, maximum: float) -> void:
 	_witness_health.max_value = maximum
 	_witness_health.value = current
 
@@ -264,15 +317,107 @@ func _on_fight_cue(message: String) -> void:
 
 
 func _on_player_died() -> void:
-	if _phase != Phase.FIGHT:
-		return
+	if _phase != Phase.FIGHT and _phase != Phase.AFTERMATH: return
+	var cause := RunMissions.Death.WITNESS if _phase==Phase.FIGHT else RunMissions.Death.MONSTER
 	_phase = Phase.LOST
-	_witness.stop_fight()
-	RunMissions.record_death(RunMissions.Death.WITNESS)
-	_cue.text = "Bram fell. Press R to try again."
+	if is_instance_valid(_witness): _witness.stop_fight()
+	if is_instance_valid(_companion): _companion.set_physics_process(false)
+	RunMissions.record_death(cause)
+	_cue.show()
+	_cue.text = _retry_hint()
 
+func _retry_hint() -> String:
+	return "Bram fell. X / Right stick down  Retry" if not Input.get_connected_joypads().is_empty() else "Bram fell. E  Retry"
 
 func _on_witness_defeated() -> void:
+	_boss_fallen = true
+	RunMissions.story.final_route = _fight_route
+	RunMissions.set_flag("witness_defeated")
+	if is_instance_valid(_companion) and _fight_route=="ally":
+		_companion.set_physics_process(false)
+	_resolve_after_boss()
+
+func _spawn_companion(side: String) -> void:
+	var unit := Area2D.new()
+	unit.set_script(preload("res://scripts/gameplay/story_companion.gd"))
+	unit.allegiance = side
+	unit.position = Vector2(440,300)
+	unit.encounter_finished.connect(_on_story_enemy_defeated)
+	add_child(unit)
+	_companion = unit
+
+func _resolve_after_boss() -> void:
+	_witness_health.hide()
+	_cue.show()
+	if _fight_route=="betrayal" and not RunMissions.has_flag("betrayer_defeated"):
+		_phase = Phase.AFTERMATH
+		_cue.text = "An unfinished promise"
+		_gate.set_seal_progress(1.0)
+		_spawn_companion("betrayer")
+		var pursuit := "The creatures you left alive hid my footsteps. You never heard me following." if RunMissions.story.freed.size()==2 else "I have followed you all this way. Now your work is done."
+		StoryUI.once("betrayal_reveal","Prisoner",["You actually did it. You killed the Witness.",pursuit,"Come, hound. One last loose end."])
+	elif _fight_route=="feral" and not RunMissions.has_flag("dog_dead"):
+		_phase = Phase.AFTERMATH
+		if not is_instance_valid(_companion): _spawn_companion("feral")
+		_cue.text = "The hound still answers the fallen altar"
+	else:
+		_finish_story()
+
+func _on_story_enemy_defeated() -> void:
+	if _fight_route=="betrayal": RunMissions.set_flag("betrayer_defeated")
+	if _boss_fallen: _finish_story()
+
+func _finish_story() -> void:
 	_phase = Phase.WON
-	_room_title.text = "Witness defeated"
-	_cue.text = "You saw through the lie."
+	_victory_time = 0.0
+	RunMissions.set_flag("ending_complete")
+	_room_title.text = "The journey remembered"
+	_cue.text = "Journey complete. The exit is opening."
+	_player_health.hide()
+	_level_menu.hide()
+	if _fight_route=="ally":
+		var words := ["We grew up together, Bram. You taught that hound to follow us through the fields.","When you vanished, we both kept searching. Your memories may be broken, but you were never alone."]
+		if RunMissions.has_flag("dog_dead"):
+			words.append("I wish it could have seen you remember.")
+		else:
+			words.append("The hound rests its head against your hand. This time, it knows you.")
+		StoryUI.once("friend_reveal","Old friend",words)
+	else:
+		StoryUI.once("lonely_ending","Bram",["The silence returns. So do pieces of a life I thought I had lost.","That hound was mine. Someone here knew me... before all of this.","I will carry that memory out of this place."])
+
+func _prepare_final_exit() -> void:
+	_gate.set_seal_progress(0.0)
+	_gate.set_exit_glow(true)
+	_gate_sign.text = ""
+	_gate_sign.hide()
+	_gate_prompt.text = ""
+	_gate_prompt.hide()
+	_cue.hide()
+	_player_health.hide()
+	_level_menu.hide()
+	_backdrop.modulate = Color.WHITE
+
+func _begin_credits() -> void:
+	if _phase != Phase.WON or not _can_use_gate():
+		return
+	_phase = Phase.CREDITS
+	_player.velocity = Vector2.ZERO
+	_player.set_physics_process(false)
+	_level_menu.hide()
+	_gate_prompt.hide()
+	_prompt.hide()
+	StoryUI.cinematic_mode = true
+	StoryUI.hide()
+	ProgrammerMode.hide()
+	var fade_layer := CanvasLayer.new()
+	fade_layer.name = "EndingFade"
+	fade_layer.layer = 100
+	add_child(fade_layer)
+	var veil := ColorRect.new()
+	veil.name = "Black"
+	veil.color = Color(0,0,0,0)
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade_layer.add_child(veil)
+	var fade := create_tween()
+	fade.tween_property(veil,"color:a",1.0,0.85)
+	fade.tween_callback(func(): get_tree().change_scene_to_file(CREDITS_SCENE))

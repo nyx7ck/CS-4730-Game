@@ -20,9 +20,11 @@ var flashlight_on := false
 var invulnerable := 0.0
 var message_time := 0.0
 var _flash_was_down := false
+var weapons: Node2D
 
 func _ready() -> void:
-	LevelTravel.enter_platformer_level(get_tree(), 3)
+	LevelTravel.enter_platformer_level(get_tree(), 3, self)
+	StoryUI.enter_level(self,3)
 	var cam: Camera2D = $Player/Camera2D
 	cam.zoom = Vector2.ONE
 	cam.offset = Vector2.ZERO
@@ -35,12 +37,24 @@ func _ready() -> void:
 	$Flashlight.picked.connect(_on_flashlight_picked)
 	$HiddenCache.opened.connect(_on_cache_opened)
 	for enemy in get_tree().get_nodes_in_group("cave_enemies"):
-		enemy.defeated.connect(_on_enemy_defeated)
+		if RunMissions.story.enemies.has(String(enemy.name)):
+			enemy.queue_free()
+		else:
+			enemy.defeated.connect(_on_enemy_defeated.bind(String(enemy.name)))
+	if RunMissions.has_flag("flashlight"):
+		has_flashlight = true
+		flashlight_on = true
+		$Flashlight.queue_free()
 	Coin.spawn_gold(self, GOLD_LEVEL, _coin_positions, _on_coin_collected)
 	coins = RunMissions.gold_collected(GOLD_LEVEL)
 	_update_stats()
 	_update_lighting()
-	say("Explore left for a flashlight. Climb the right ledges to the door.", 5.0)
+	weapons = Node2D.new()
+	weapons.name = "Weapons"
+	weapons.set_script(preload("res://scripts/gameplay/player_weapons.gd"))
+	weapons.mode = weapons.Mode.CAVE
+	player.add_child(weapons)
+	StoryUI.once("cave_arrival","Bram",["This place feels wrong... something is feeding on these creatures.","If I leave them here, whatever follows me may grow stronger."])
 
 func _coin_positions() -> Array[Vector2]:
 	# Optional ledges reward exploration; the main floor remains forgiving.
@@ -58,16 +72,21 @@ func _on_coin_collected() -> void:
 	coins += 1
 	_update_stats()
 
-func _on_enemy_defeated() -> void:
+func _on_enemy_defeated(id: String = "") -> void:
+	if not id.is_empty(): RunMissions.mark_enemy_dead(id)
+	if RunMissions.cave_cleared():
+		StoryUI.once("cave_clean","Bram",["The last creature falls. The weight in the air begins to lift.","Perhaps my friends will be safe now."])
 	coins += 3
 	_update_stats()
 	say("Enemy defeated!  +3 coins", 1.5)
 
 func _on_flashlight_picked() -> void:
+	RunMissions.set_flag("flashlight")
 	has_flashlight = true
 	flashlight_on = true
 	_update_lighting()
-	say("Flashlight found! The whole cave is lit. F = toggle light.", 4.0)
+	say("Flashlight found! A / X = fire a light bolt.", 4.0)
+	StoryUI.once("flashlight_combat", "Bram", ["Light drives these creatures back. I can fire a small bolt with A on the controller, or X on the keyboard."])
 
 func _update_lighting() -> void:
 	var whole_map_lit := has_flashlight and flashlight_on
@@ -75,6 +94,8 @@ func _update_lighting() -> void:
 	$Player/PersonalLight.enabled = not whole_map_lit
 
 func _on_cache_opened(reward: int) -> void:
+	RunMissions.grant_rescue_key("corpse_key")
+	StoryUI.speak("Bram",["A second rescue key... hidden beneath the dead.","I can go back for the prisoner I left behind."])
 	coins += reward
 	_update_stats()
 	say("Hidden treasure found!  +%d coins" % reward, 4.0)
@@ -107,7 +128,7 @@ func _on_door_entered(_unlocked: bool) -> void:
 	LevelTravel.return_to_sanctuary_after_clear(self)
 
 func _physics_process(delta: float) -> void:
-	if Input.is_physical_key_pressed(KEY_R):
+	if Input.is_action_just_pressed("restart_playtest"):
 		get_tree().reload_current_scene()
 		return
 	if player.position.y > 560:

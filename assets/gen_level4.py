@@ -168,10 +168,6 @@ def backdrop():
         rect(d,x-5,y-4,9,3,'#ffe3a5'); rect(d,x-4,y-8,2,5,INK)
         d.ellipse((x-5,y+3,x-2,y+6),fill=INK)
         d.ellipse((x+2,y+3,x+5,y+6),fill=INK)
-    # Painted attraction sign is physically mounted on the back wall.
-    d.rounded_rectangle((340,90,485,121),radius=5,fill='#347b83',outline=INK,width=2)
-    text(d,(412,94),'PLAYWORKS',18,'#fff1bb','mt')
-    text(d,(412,113),'INDOOR ADVENTURE PARK',5,'#bde4d7','mt')
     # Lower attractions, set behind walkable platforms.
     tent(d,23,447,128,102)
     # Bouncy castle.
@@ -310,7 +306,7 @@ def warhound():
 def props():
     im=Image.new('RGBA',(48,64));d=ImageDraw.Draw(im)
     rect(d,0,0,48,64,INK);rect(d,2,2,44,60,'#b07188')
-    rect(d,4,4,40,12,'#306f73');text(d,(24,4),'EXIT',10,'#def4b6','mt')
+    rect(d,4,4,40,12,'#306f73')
     rect(d,8,19,32,45,'#202c4b');rect(d,11,22,26,42,'#4a395f')
     rect(d,13,24,22,40,'#bd617c');rect(d,15,26,18,38,'#70425f')
     rect(d,29,43,2,4,'#ffe3a2');rect(d,10,62,29,2,'#f0c983')

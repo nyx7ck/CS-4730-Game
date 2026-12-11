@@ -74,6 +74,10 @@ func capture() -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	# The same dazed eye marks appear on every runner, so clones remain identical.
+	for i in 2:
+		var p := Vector2(direction*(12+i*4),-8)
+		draw_arc(p,1.6,animation_time*3,animation_time*3+PI*1.6,8,Color("bce3d4"),1)
 	if captured or hidden_for > 0.0:
 		return
 	# Short pale speed marks; never encode which runner is real.

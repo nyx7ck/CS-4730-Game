@@ -20,12 +20,8 @@ var ai_dir := 0.0
 var ai_jump := false
 
 func _physics_process(delta: float) -> void:
-	var dir := 0.0
-	if Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A):
-		dir -= 1.0
-	if Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D):
-		dir += 1.0
-	var jump_pressed := Input.is_physical_key_pressed(KEY_UP) or Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_SPACE)
+	var dir := Input.get_axis("move_left", "move_right")
+	var jump_pressed := Input.is_action_pressed("jump")
 	if ai_active:
 		dir = ai_dir
 		jump_pressed = ai_jump

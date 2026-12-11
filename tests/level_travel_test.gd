@@ -35,6 +35,7 @@ func click(button: Button) -> void:
 		root.push_input(event, true)
 
 func run() -> void:
+	root.get_node("StoryUI").quiet_mode = true
 	if change_scene_to_file(SANCTUARY) != OK:
 		quit(1)
 		return
@@ -67,15 +68,19 @@ func run() -> void:
 		if not check(level.scene_file_path == "res://level_%d.tscn" % level_number, "Left door opens Level %d" % level_number):
 			break
 		check(root.get_visible_rect().size == Vector2(800, 480), "Platformer levels use their original viewport")
+		var arrival: Marker2D = level.get_node("SanctuaryArrival")
+		check(level.player.global_position.distance_to(arrival.global_position) < 2.0,
+			"Level %d returns beside its sanctuary exit rather than the original start" % level_number)
+		check(level.player.spawn_position == arrival.position,
+			"Fall recovery uses the return landing point")
+		await tick(90)
+		check(current_scene == level and not level.finished and level.player.is_on_floor(),
+			"Level %d return is supported by a platform and never triggers a door bounce" % level_number)
 		var player_sprite: AnimatedSprite2D = level.player.get_node_or_null("AnimatedSprite2D")
 		check(player_sprite != null and player_sprite.visible and player_sprite.sprite_frames == bram_frames,
 			"Level %d uses the same Bram art as the sanctuary" % level_number)
 
-		# Arrange the exit prerequisites and walk the player into the real exit area.
-		match level_number:
-			1: level.has_door_key = true
-			2: level.freed = 2
-			4: level.caught = true
+		# Exits now allow the no-rescue, no-capture story route.
 		level.player.set_physics_process(false)
 		var exit: Area2D = level.get_node("Exit" if level_number == 4 else "Door")
 		level.player.position = exit.position
@@ -109,9 +114,12 @@ func run() -> void:
 			witness._phase = witness.Phase.EXPOSED
 			witness._ward_active = false
 			witness.take_damage(witness.health)
+			# No rescues means the hound also needs to be defeated.
+			if sanctuary._companion != null:
+				sanctuary._companion.take_damage(999)
 			await tick(72)
 			tap_key(KEY_E)
-			check(sanctuary.get_node("HUD/LevelMenu").visible, "Defeating the Witness reopens the level picker")
+			check(not sanctuary.get_node("HUD/LevelMenu").visible and sanctuary._phase==sanctuary.Phase.CREDITS, "Victory changes the gate into the final credits exit")
 		check(not bram.take_damage(5) and bram.health == bram.max_health, "Programmer Mode protects Bram from Witness damage")
 	print("LEVEL TRAVEL CHECKS: ", "PASS" if failures == 0 else "%d FAILURES" % failures)
 	quit(0 if failures == 0 else 1)

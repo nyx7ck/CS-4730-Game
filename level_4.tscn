@@ -137,14 +137,16 @@ position = Vector2(216, 436)
 script = ExtResource("9_passage")
 destination = 2
 tunnel = 1
-appearance = 5
+appearance = 6
+accessible_before_discovery = true
 
 [node name="CaveSeam" type="Node2D" parent="Passages"]
 position = Vector2(44, 436)
 script = ExtResource("9_passage")
 destination = 3
 tunnel = 2
-appearance = 3
+appearance = 6
+accessible_before_discovery = true
 
 [node name="UI" type="CanvasLayer" parent="."]
 [node name="Stats" type="Label" parent="UI"]
@@ -163,3 +165,6 @@ theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
 theme_override_font_sizes/font_size = 10
 text = "Find the real warhound.  E = catch  |  R = restart"
+
+[node name="SanctuaryArrival" type="Marker2D" parent="."]
+position = Vector2(710, 196)

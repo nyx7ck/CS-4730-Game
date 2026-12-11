@@ -1,6 +1,6 @@
 extends Area2D
 
-signal health_changed(current: int, maximum: int)
+signal health_changed(current: float, maximum: float)
 signal cue_changed(cue: String)
 signal defeated
 
@@ -11,7 +11,8 @@ enum Phase { DORMANT, HOVER, CASTING, DESCENDING, EXPOSED, FALLEN, STOPPED }
 
 const ALL_POWERS := Power.REFRACTION | Power.SWEEP | Power.DOUBLES | Power.WARD
 const PREVIEW_POWERS := [0, Power.REFRACTION, Power.REFRACTION | Power.SWEEP, ALL_POWERS & ~Power.WARD, ALL_POWERS]
-const MAX_HEALTH := [7, 9, 12, 16, 20]
+# Powers still change patterns, timing, damage and Ward, but not weapon hit counts.
+const MAX_HEALTH := 30.0
 const ATTACK_DAMAGE := [1, 2, 3, 5, 5]
 const WARNING_TIME := [0.98, 0.83, 0.70, 0.56, 0.49]
 const OPEN_TIME := [1.65, 1.35, 1.08, 0.91, 0.79]
@@ -26,8 +27,8 @@ const DESCENT_TIME := 0.26
 const RISE_TIME := 0.33
 const DEFEAT_TIME := 1.05
 
-var health: int = 0
-var max_health: int = 0
+var health: float = 0.0
+var max_health: float = 0.0
 
 var _phase: Phase = Phase.DORMANT
 var _player: BramPlayer
@@ -45,6 +46,19 @@ var _landing_point: Vector2
 var _ward_active := false
 var _ward_flash: float = 0.0
 var _hit_flash: float = 0.0
+var _shock_offset := Vector2.ZERO
+var _applied_shock := Vector2.ZERO
+
+func can_receive_shockwave() -> bool:
+	# Leave enough opening for the mounted ring to travel from the ally to us.
+	return _phase==Phase.EXPOSED and OPEN_TIME[_tier]-_elapsed>=0.30
+
+func receive_shockwave(from: Vector2, damage: float = 1.5) -> void:
+	if _phase==Phase.FALLEN or _phase==Phase.STOPPED: return
+	take_damage(damage)
+	var away := signf(global_position.x-from.x)
+	if away==0: away = 1
+	_shock_offset = Vector2(away*24,-10)
 
 @onready var _sprite: Sprite2D = $Mask
 @onready var _display_scale := DISPLAY_HEIGHT / _sprite.texture.get_height()
@@ -71,7 +85,7 @@ func begin_fight(player: BramPlayer, field: AttackField, powers: int, landing: V
 	_tier = count_powers(powers)
 	_landing_point = landing
 	_hover_point = position
-	max_health = MAX_HEALTH[_tier]
+	max_health = MAX_HEALTH
 	health = max_health
 	_rotation = [AttackField.Move.VERDICT]
 	if (_powers & Power.REFRACTION) != 0:
@@ -84,7 +98,7 @@ func begin_fight(player: BramPlayer, field: AttackField, powers: int, landing: V
 	health_changed.emit(health, max_health)
 
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: float) -> void:
 	if _phase != Phase.EXPOSED or amount <= 0:
 		return
 	if _ward_active:
@@ -93,7 +107,7 @@ func take_damage(amount: int) -> void:
 		cue_changed.emit("Ward broken. Strike again")
 		return
 
-	health = maxi(0, health - amount)
+	health = maxf(0.0, health - amount)
 	_hit_flash = 0.16
 	health_changed.emit(health, max_health)
 	if health == 0:
@@ -114,6 +128,9 @@ func stop_fight() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	position -= _applied_shock
+	_applied_shock = Vector2.ZERO
+	_shock_offset = _shock_offset.move_toward(Vector2.ZERO,75*delta)
 	if _phase == Phase.DORMANT or _phase == Phase.STOPPED:
 		return
 	_elapsed += delta
@@ -140,7 +157,8 @@ func _physics_process(delta: float) -> void:
 				_phase = Phase.EXPOSED
 				_elapsed = 0.0
 				_ward_active = (_powers & Power.WARD) != 0
-				cue_changed.emit("J  Break the ward" if _ward_active else "J  Strike now")
+				var attack_key := "A" if not Input.get_connected_joypads().is_empty() else "X"
+				cue_changed.emit(attack_key + ("  Break the ward" if _ward_active else "  Strike now"))
 		Phase.EXPOSED:
 			position.y = _landing_point.y + sin(_elapsed * 5.0) * 2.0
 			if _elapsed >= OPEN_TIME[_tier]:
@@ -151,6 +169,8 @@ func _physics_process(delta: float) -> void:
 			position = _phase_origin + Vector2(0, 15.0 * smoothstep(0.0, DEFEAT_TIME, _elapsed))
 			if _elapsed >= DEFEAT_TIME:
 				hide()
+	position += _shock_offset
+	_applied_shock = _shock_offset
 	_update_pose()
 	queue_redraw()
 

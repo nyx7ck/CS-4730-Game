@@ -50,6 +50,7 @@ func summon() -> void:
 	tap_interact()
 
 func run() -> void:
+	root.get_node("StoryUI").quiet_mode = true
 	var missions = root.get_node("RunMissions")
 	var mode: Button = root.get_node("ProgrammerMode/ModeToggle")
 	var popup: Control = root.get_node("AchievementPopup/Overlay")
@@ -82,6 +83,10 @@ func run() -> void:
 	await tick(8)
 	check(current_scene != level and missions.has_died_to(missions.Death.ARROW), "A lethal arrow collision records its own death type")
 
+	check(missions.is_complete(missions.Mission.DEATHS) and paused and popup.visible, "The fifth distinct cause unlocks Death Collector")
+	var content := popup.get_node("Center/Card/Content")
+	check(content.get_node("Title").text == "Death Collector", "The popup announces five unique deaths")
+	content.get_node("Continue").pressed.emit()
 	level = current_scene
 	level.player.position.y = 800
 	await tick(8)
@@ -94,17 +99,13 @@ func run() -> void:
 	level.player.position = level.get_node("WildBoar").position
 	await tick(8)
 	check(current_scene != level and missions.has_died_to(missions.Death.MONSTER), "A lethal monster hit records a death")
-	check(not paused and not popup.visible and not missions.is_complete(missions.Mission.DEATHS), "Seven unique causes and a repeat leave the achievement locked")
+	check(not paused and not popup.visible and missions.is_complete(missions.Mission.DEATHS), "Additional causes keep the earned achievement without repeating the popup")
 
 	await load_room(SANCTUARY)
 	await summon()
 	await tick(300)
 	check(missions.has_died_to(missions.Death.WITNESS), "The Witness's own attack records the boss death")
-	check(missions.is_complete(missions.Mission.DEATHS) and paused and popup.visible, "The eighth cause unlocks the achievement and pauses")
-	var content := popup.get_node("Center/Card/Content")
-	check(content.get_node("Title").text == "Death Collector", "The achievement popup names the reward")
-	content.get_node("Continue").pressed.emit()
-	check(not paused, "Continue resumes the game")
+	check(missions.is_complete(missions.Mission.DEATHS) and not paused, "The eighth cause does not award the same achievement again")
 
 	await load_room(SANCTUARY)
 	await summon()

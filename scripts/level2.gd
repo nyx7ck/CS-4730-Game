@@ -20,14 +20,12 @@ const TRAP_BREAK_CELLS: Array[Vector2i] = [Vector2i(23, 9), Vector2i(24, 9), Vec
 var finished := false
 var coins := 0
 var keys_held := 0
-var key_cage := {}  # key node name -> cage node name it opens (shuffled each run)
-var held: Array[String] = []
 var freed := 0
 var has_sword := false
 var trap_fired := false
 
 func _ready() -> void:
-	LevelTravel.enter_platformer_level(get_tree(), 2)
+	LevelTravel.enter_platformer_level(get_tree(), 2, self)
 	var cam: Camera2D = $Player/Camera2D
 	var z := cam_zoom
 	if z <= 0.0:
@@ -41,22 +39,33 @@ func _ready() -> void:
 	cam.limit_right = limit_rect.end.x
 	cam.limit_bottom = limit_rect.end.y
 	var keys := get_tree().get_nodes_in_group("keys")
-	var cages := get_tree().get_nodes_in_group("cages")
-	keys.sort_custom(func(a: Node, b: Node) -> bool: return a.name < b.name)
-	cages.sort_custom(func(a: Node, b: Node) -> bool: return a.name < b.name)
-	var order := range(cages.size())
-	order.shuffle()
+	keys.sort_custom(func(a: Node,b: Node): return a.name<b.name)
 	for i in keys.size():
-		key_cage[keys[i].name] = cages[order[i]].name
-		keys[i].collected.connect(_on_key_collected.bind(keys[i]))
-	for c in cages:
-		c.touched.connect(_on_cage_touched)
+		if i != int(RunMissions.story.key_slot) or RunMissions.has_flag("lab_key"):
+			keys[i].queue_free()
+		else:
+			keys[i].collected.connect(_on_key_collected.bind(keys[i]))
+	for i in 2:
+		var cage := get_node("Cage%d"%(i+1))
+		cage.touched.connect(_on_cage_touched)
+		if RunMissions.prisoner_freed(i):
+			cage.open()
+			freed += 1
+	if RunMissions.has_flag("stone_sword"):
+		has_sword = true
+		$Sword.queue_free()
 	$Sword.picked.connect(_on_sword_picked)
 	$Door.entered.connect(_on_door_entered)
-	message.text = "R = restart"
+	StoryUI.enter_level(self,2)
+	keys_held = RunMissions.rescue_keys()
+	if RunMissions.has_flag("lab_trap"):
+		trap_fired = true
+		for cell in TRAP_BREAK_CELLS: layer.erase_cell(cell)
+	StoryUI.once("lab_arrival","Bram",["Two prisoners... and only one key.","I should hear them out before I decide."])
 	Coin.spawn_gold(self, GOLD_LEVEL, _coin_positions, _on_coin_collected)
 	coins = RunMissions.gold_collected(GOLD_LEVEL)
 	_update_stats()
+	if not has_sword: StoryUI.target($Sword,Vector2(0,-68),Vector2(40,72))
 
 func _coin_positions() -> Array[Vector2]:
 	var cells: Array[Vector2i] = []
@@ -106,30 +115,38 @@ func _on_coin_collected() -> void:
 	coins += 1
 	_update_stats()
 
-func _on_key_collected(_is_chest_key: bool, key: Node) -> void:
-	held.append(key_cage[key.name])
-	keys_held = held.size()
-	message.text = "Picked up a key. Which cage does it fit?"
+func _on_key_collected(_is_chest_key: bool, _key: Node) -> void:
+	RunMissions.grant_rescue_key("lab_key")
+	keys_held = RunMissions.rescue_keys()
+	StoryUI.speak("Bram",["One rescue key. It will open either cage, but it will only turn once."])
 	_update_stats()
 
 func _on_cage_touched(cage: Area2D) -> void:
-	if held.has(String(cage.name)):
-		held.erase(String(cage.name))
-		keys_held = held.size()
-		freed += 1
-		cage.open()
-		message.text = "Cage unlocked! (%d/2 freed)" % freed
-		if cage == $Cage2:
-			RunMissions.discover_tunnel(RunMissions.Tunnel.LAB_CHUTE)
-			message.text += "  The prisoner opened a floor hatch."
-		_update_stats()
-	elif keys_held > 0:
-		message.text = "This key doesn't fit this cage."
+	var index := 0 if cage == $Cage1 else 1
+	if RunMissions.prisoner_freed(index): return
+	var good := index == int(RunMissions.story.good_cage)
+	var words := ["Please. My hound is lost in the indoor park.","It knows my scent. Let me out, and you may find a way to calm it."] if good else ["You there! My hound is waiting in the park.","Free me. You will want someone strong on your side when you reach the sanctuary."]
+	if RunMissions.rescue_keys() == 0:
+		words.append("Another key may have been carried into the crimson cave. Look beneath what the dead have left behind.")
+		StoryUI.speak("Prisoner",words)
 	else:
-		message.text = "The cage is locked. You need a key."
+		StoryUI.speak("Prisoner",words,[{"text":"Use a rescue key", "action": _rescue.bind(index)}, {"text":"Leave for now", "action":func():pass}])
+
+func _rescue(index: int) -> void:
+	if not RunMissions.free_prisoner(index): return
+	var cage := get_node("Cage%d"%(index+1))
+	cage.open()
+	freed += 1
+	keys_held = RunMissions.rescue_keys()
+	if index==1: RunMissions.discover_tunnel(RunMissions.Tunnel.LAB_CHUTE)
+	StoryUI.speak("Prisoner",["Thank you. Here, take my hand.","A familiar scent clings to your sleeve. The hound may trust you now."])
+	_update_stats()
 
 func _on_sword_picked() -> void:
 	has_sword = true
+	RunMissions.set_flag("stone_sword")
+	RunMissions.complete_mission(RunMissions.Mission.STONE_SWORD)
+	StoryUI.speak("Bram",["The stone blade is heavy... but its edge still holds.","Somewhere in the sanctuary, a sweeping light falls silent."])
 	coins += sword_bonus
 	message.text = "You picked up the giant sword!  +%d coins" % sword_bonus
 	_update_stats()
@@ -138,21 +155,17 @@ func _update_stats() -> void:
 	stats.text = "Coins: %d    Keys: %d    Gold: %d/%d" % [coins, keys_held, RunMissions.gold_collected(GOLD_LEVEL), RunMissions.gold_total(GOLD_LEVEL)]
 
 func _on_door_entered(_unlocked: bool) -> void:
-	if finished:
-		return
-	if freed >= 2:
-		$Door.unlock()
-		finished = true
-		player.set_physics_process(false)
-		message.text = "Level Complete!  Coins: %d" % coins
-		LevelTravel.return_to_sanctuary_after_clear(self)
-	else:
-		message.text = "The door won't open until both prisoners are freed."
+	if finished: return
+	$Door.unlock()
+	finished = true
+	player.set_physics_process(false)
+	LevelTravel.return_to_sanctuary_after_clear(self)
 
 func _trigger_trap() -> void:
 	if trap_fired:
 		return
 	trap_fired = true
+	RunMissions.set_flag("lab_trap")
 	message.text = "The floor cracks!"
 	var debris := Node2D.new()
 	debris.name = "BrokenTrapFloor"
@@ -189,7 +202,7 @@ func _is_on_trap_floor() -> bool:
 func _physics_process(_delta: float) -> void:
 	if not trap_fired and _is_on_trap_floor():
 		_trigger_trap()
-	if Input.is_physical_key_pressed(KEY_R):
+	if Input.is_action_just_pressed("restart_playtest"):
 		get_tree().reload_current_scene()
 	elif not finished and player.position.y > limit_rect.end.y + 64:
 		player.recover_from_fall()

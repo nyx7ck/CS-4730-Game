@@ -54,6 +54,7 @@ func summon() -> Node:
 	return room.get_node_or_null("Witness")
 
 func run() -> void:
+	root.get_node("StoryUI").quiet_mode = true
 	var missions = root.get_node("RunMissions")
 	var mode: Button = root.get_node("ProgrammerMode/ModeToggle")
 	mode.button_pressed = true
@@ -84,12 +85,12 @@ func run() -> void:
 	await load_scene(SANCTUARY)
 	var witness = await summon()
 	check(witness != null and witness._tier == 3 and (witness._powers & witness.Power.WARD) == 0, "The gold achievement removes the Ward and lowers boss difficulty")
-	for tunnel in [missions.Tunnel.LAVA_SHAFT, missions.Tunnel.LAB_CHUTE, missions.Tunnel.CAVE_SEAM]:
+	for tunnel in [missions.Tunnel.RESCUE_DOOR, missions.Tunnel.CAVE_SEAM]:
 		missions.discover_tunnel(tunnel)
-	check(not missions.is_complete(missions.Mission.SECRET_TUNNELS), "Three tunnels cannot unlock the achievement")
+	check(not missions.is_complete(missions.Mission.SECRET_TUNNELS), "The two alternative groups still require the 1↔2 breach")
 	missions.discover_tunnel(missions.Tunnel.SERVICE_BREACH)
 	await tick(4)
-	check(paused and popup.visible, "Completing the fourth tunnel shows a second popup")
+	check(paused and popup.visible, "Completing the third required route shows a second popup")
 	click(continue_button)
 	await load_scene(SANCTUARY)
 	witness = await summon()

@@ -30,6 +30,17 @@ func _ready() -> void:
 	corpse.texture = preload("res://assets/crimson/corpse.png")
 	corpse.position = Vector2(0, -10)
 	add_child(corpse)
+	StoryUI.target(self,Vector2(0,-10),Vector2(25,12))
+	if RunMissions.has_flag("corpse_revealed"):
+		state = State.REVEALED
+		chest.visible = true
+		corpse.position.x = 24
+		corpse.modulate.a = 0.55
+	if RunMissions.has_flag("corpse_key"):
+		state = State.OPEN
+		chest.visible = true
+		chest.frame = 8
+		set_meta("eye_done",true)
 
 func interaction_hint() -> String:
 	match state:
@@ -43,6 +54,7 @@ func interact() -> void:
 	if level.finished or level.dying or player.position.distance_to(position) >= 38:
 		return
 	if state == State.HIDDEN:
+		RunMissions.set_flag("corpse_revealed")
 		state = State.REVEALED
 		chest.visible = true
 		var tween := create_tween().set_parallel(true)
@@ -50,13 +62,14 @@ func interact() -> void:
 		tween.tween_property(corpse, "modulate:a", 0.55, 0.4)
 		level.say("Something was hidden beneath the body. E = open the chest", 2.0)
 	elif state == State.REVEALED:
+		set_meta("eye_done",true)
 		state = State.OPEN
 		chest.frame = 8
 		opened.emit(reward)
 
 func _physics_process(delta: float) -> void:
 	t += delta
-	var down := Input.is_physical_key_pressed(KEY_E)
+	var down := Input.is_action_pressed("interact")
 	if down and not _interact_was_down:
 		interact()
 	_interact_was_down = down

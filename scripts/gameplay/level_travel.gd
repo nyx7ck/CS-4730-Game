@@ -10,6 +10,20 @@ const PLATFORMER_LEVELS := [
 
 static var _arrival_scene := ""
 static var _arrival_passage: StringName
+const SANCTUARY_ARRIVAL := &"SanctuaryArrival"
+
+static func return_to_level(tree: SceneTree, index: int) -> Error:
+	if index < 0 or index >= PLATFORMER_LEVELS.size():
+		return ERR_INVALID_PARAMETER
+	if not _arrival_scene.is_empty():
+		return ERR_BUSY
+	_arrival_scene = PLATFORMER_LEVELS[index]
+	_arrival_passage = SANCTUARY_ARRIVAL
+	var result := tree.change_scene_to_file(_arrival_scene)
+	if result != OK:
+		_arrival_scene = ""
+		_arrival_passage = &""
+	return result
 
 static func take_passage(level: Node, destination: int, passage: StringName, tunnel: int) -> void:
 	if not level.is_inside_tree():
@@ -28,14 +42,21 @@ static func arrives_at(level: Node, passage: StringName) -> bool:
 	if _arrival_scene != level.scene_file_path or _arrival_passage != passage:
 		return false
 	_arrival_scene = ""
+	_arrival_passage = &""
 	return true
 
 static func use_platformer_view(tree: SceneTree) -> void:
 	tree.root.content_scale_size = Vector2i(800, 480)
 
-static func enter_platformer_level(tree: SceneTree, number: int) -> void:
+static func enter_platformer_level(tree: SceneTree, number: int, level: Node2D) -> void:
 	use_platformer_view(tree)
 	RunMissions.discover_level(number)
+	if arrives_at(level, SANCTUARY_ARRIVAL):
+		var player := level.get_node("Player") as CharacterBody2D
+		var arrival := level.get_node("SanctuaryArrival") as Marker2D
+		player.global_position = arrival.global_position
+		player.velocity = Vector2.ZERO
+		player.spawn_position = player.position
 
 static func reload_after_death(level: Node, cause: RunMissions.Death) -> void:
 	if not level.is_inside_tree():

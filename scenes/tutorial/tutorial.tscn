@@ -19,25 +19,35 @@ tile_set = ExtResource("2_stone")
 
 [node name="Progress" type="Label" parent="HUD"]
 offset_left = 49.0
-offset_top = 19.0
+offset_top = 10.0
 theme_override_colors/font_color = Color(0.88, 0.66, 0.38, 1)
 theme_override_font_sizes/font_size = 11
 
 [node name="Title" type="Label" parent="HUD"]
 offset_left = 47.0
-offset_top = 36.0
+offset_top = 27.0
 theme_override_colors/font_color = Color(0.98, 0.92, 0.78, 1)
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 22
+
+[node name="Basics" type="Label" parent="HUD"]
+offset_left = 49.0
+offset_top = 59.0
+offset_right = 449.0
+offset_bottom = 89.0
+theme_override_colors/font_color = Color(0.83, 0.83, 0.87, 1)
+theme_override_font_sizes/font_size = 11
+autowrap_mode = 2
 
 [node name="Hint" type="Label" parent="HUD"]
 offset_left = 49.0
-offset_top = 84.0
+offset_top = 94.0
+offset_right = 620.0
 theme_override_colors/font_color = Color(0.83, 0.83, 0.87, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 10
 
 [node name="Controls" type="Label" parent="HUD"]
 offset_left = 49.0
 offset_top = 329.0
 theme_override_colors/font_color = Color(0.73, 0.71, 0.78, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
 text = "R  Retry lesson"

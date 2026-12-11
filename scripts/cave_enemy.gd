@@ -27,7 +27,10 @@ func _ready() -> void:
 	collision_mask = 1
 	add_collision_exception_with(player)
 	if kind == "boar":
-		body_size = Vector2(22, 12)
+		body_size = Vector2(30, 24)
+		# Preserve its original foot level when doubling the low body height.
+		position.y -= 6
+		anchor = position
 	elif kind == "bat":
 		body_size = Vector2(16, 10)
 	half_height = body_size.y / 2.0
@@ -40,6 +43,10 @@ func _ready() -> void:
 	sprite.texture = load("res://assets/crimson/%s.png" % kind)
 	sprite.hframes = 4
 	sprite.position.y = 0 if kind == "bat" else -2
+	if kind == "boar":
+		sprite.scale = Vector2(1.35, 1.35)
+		# Nontransparent feet end nine source pixels below the texture centre.
+		sprite.position.y = half_height - 9 * sprite.scale.y
 	add_child(sprite)
 
 func _physics_process(delta: float) -> void:
@@ -79,6 +86,9 @@ func _physics_process(delta: float) -> void:
 			player.bounce(180.0)
 		else:
 			level.take_damage()
+
+func take_damage(amount: float) -> void:
+	if amount > 0: defeat()
 
 func defeat() -> void:
 	if not alive:

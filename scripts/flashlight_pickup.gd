@@ -6,6 +6,7 @@ var collected := false
 var t := 0.0
 
 func _ready() -> void:
+	StoryUI.target(self,Vector2.ZERO,Vector2(17,11))
 	var shape := RectangleShape2D.new()
 	shape.size = Vector2(24, 14)
 	var col := CollisionShape2D.new()

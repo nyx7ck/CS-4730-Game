@@ -3,6 +3,7 @@ extends Node2D
 const LevelTravel = preload("res://scripts/gameplay/level_travel.gd")
 const Coin = preload("res://scripts/coin.gd")
 const GOLD_LEVEL := 1
+const BLAST_CRATE_CELLS: Array[Vector2i] = [Vector2i(36, 8), Vector2i(37, 8)]
 const SERVICE_BREAK_CELLS: Array[Vector2i] = [Vector2i(36, 8), Vector2i(37, 8), Vector2i(49, 12), Vector2i(49, 13)]
 
 @export var cam_zoom := 0.0  # 0 = auto-fit the whole level
@@ -17,12 +18,9 @@ const SERVICE_BREAK_CELLS: Array[Vector2i] = [Vector2i(36, 8), Vector2i(37, 8), 
 
 var finished := false
 var coins := 0
-var keys_held := 0
-var has_chest_key := false
-var has_door_key := false
 
 func _ready() -> void:
-	LevelTravel.enter_platformer_level(get_tree(), 1)
+	LevelTravel.enter_platformer_level(get_tree(), 1, self)
 	var cam: Camera2D = $Player/Camera2D
 	var z := cam_zoom
 	if z <= 0.0:
@@ -35,18 +33,16 @@ func _ready() -> void:
 	cam.limit_top = limit_rect.position.y
 	cam.limit_right = limit_rect.end.x
 	cam.limit_bottom = limit_rect.end.y
-	randomize()
-	var ks := get_tree().get_nodes_in_group("keys")
-	ks[randi() % ks.size()].is_chest_key = true
-	for k in ks:
-		k.collected.connect(_on_key_collected)
 	$Door.entered.connect(_on_door_entered)
 	$Chest.touched.connect(_on_chest_touched)
 	if RunMissions.is_tunnel_discovered(RunMissions.Tunnel.SERVICE_BREACH):
 		_clear_service_breach(false)
-	else:
-		$BlastCrates.body_entered.connect(_on_blast_crates_touched)
-	message.text = "R = restart"
+	StoryUI.enter_level(self,1)
+	if RunMissions.has_flag("l1_chest"):
+		$Chest.open()
+	if RunMissions.has_flag("l1_door"):
+		$Door.unlock()
+	StoryUI.once("awakening","Bram",["Ugh... my head. Where am I?", "Why did I come here? I feel as if I have forgotten something important."])
 	Coin.spawn_gold(self, GOLD_LEVEL, _coin_positions, _on_coin_collected, preload("res://assets/coin.png"))
 	coins = RunMissions.gold_collected(GOLD_LEVEL)
 	_update_stats()
@@ -88,9 +84,17 @@ func _on_coin_collected() -> void:
 	coins += 1
 	_update_stats()
 
-func _on_blast_crates_touched(body: Node2D) -> void:
-	if body == player and not finished:
-		_open_service_breach.call_deferred()
+func _standing_on_blast_crate() -> bool:
+	if not player.is_on_floor():
+		return false
+	for i in player.get_slide_collision_count():
+		var contact := player.get_slide_collision(i)
+		if contact.get_collider() != layer or contact.get_normal().dot(Vector2.UP) < 0.7:
+			continue
+		var cell := layer.local_to_map(layer.to_local(contact.get_position() + Vector2.DOWN))
+		if cell in BLAST_CRATE_CELLS:
+			return true
+	return false
 
 func _open_service_breach() -> void:
 	if not is_inside_tree() or RunMissions.is_tunnel_discovered(RunMissions.Tunnel.SERVICE_BREACH):
@@ -135,45 +139,36 @@ func _burst_tile(cell: Vector2i) -> void:
 		flight.tween_property(fragment, "modulate:a", 0.0, 0.4)
 		flight.chain().tween_callback(fragment.queue_free)
 
-func _on_key_collected(is_chest_key: bool) -> void:
-	keys_held += 1
-	if is_chest_key:
-		has_chest_key = true
-	else:
-		has_door_key = true
-	message.text = "Picked up a key."
-	_update_stats()
-
 func _on_chest_touched() -> void:
-	if has_chest_key:
-		has_chest_key = false
-		keys_held -= 1
-		$Chest.open()
-		coins += chest_reward
-		message.text = "Chest unlocked!  +%d coins" % chest_reward
-		_update_stats()
-	else:
-		message.text = "The chest is locked. Maybe one of the keys fits..."
+	if RunMissions.has_flag("l1_chest"): return
+	if not RunMissions.has_flag("seal_open"):
+		StoryUI.once("ward_hint","Bram",["A clear wave of light... I can see the chest, but I cannot reach it.","Perhaps visiting three different places will loosen its hold."])
+		return
+	$Chest.open()
+	RunMissions.set_flag("l1_chest")
+	RunMissions.set_flag("watchful_eye")
+	StoryUI.speak("Watchful Eye",["A single eye opens in your palm.","Nearby secrets shimmer in its gaze.","Something familiar stirs behind your missing memories."])
 
 func _update_stats() -> void:
-	stats.text = "Coins: %d    Keys: %d    Gold: %d/%d" % [coins, keys_held, RunMissions.gold_collected(GOLD_LEVEL), RunMissions.gold_total(GOLD_LEVEL)]
+	stats.text = "Gold: %d/%d" % [RunMissions.gold_collected(GOLD_LEVEL), RunMissions.gold_total(GOLD_LEVEL)]
 
 func _on_door_entered(_unlocked: bool) -> void:
-	if finished:
-		return
-	if has_door_key:
-		$Door.unlock()
-		finished = true
-		player.set_physics_process(false)
-		message.text = "Level Complete!  Coins: %d" % coins
-		LevelTravel.return_to_sanctuary_after_clear(self)
-	elif keys_held > 0:
-		message.text = "This key doesn't fit the door. Try another one."
-	else:
-		message.text = "The door is locked. Find a key!"
+	if finished: return
+	$Door.unlock()
+	RunMissions.set_flag("l1_door")
+	finished = true
+	player.set_physics_process(false)
+	LevelTravel.return_to_sanctuary_after_clear(self)
 
 func _physics_process(_delta: float) -> void:
-	if Input.is_physical_key_pressed(KEY_R):
+	if not finished and not RunMissions.is_tunnel_discovered(RunMissions.Tunnel.SERVICE_BREACH) and _standing_on_blast_crate():
+		_open_service_breach.call_deferred()
+	if Input.is_action_just_pressed("restart_playtest"):
 		get_tree().reload_current_scene()
 	elif not finished and player.position.y > limit_rect.end.y + 64:
 		player.recover_from_fall()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("interact") and player.position.distance_to($Sign2.position)<36:
+		get_viewport().set_input_as_handled()
+		StoryUI.speak("Weathered sign",["You don't have the right."])

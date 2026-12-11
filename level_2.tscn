@@ -279,6 +279,7 @@ script = ExtResource("13_passage")
 destination = 1
 tunnel = 3
 visibility_distance = 90.0
+appearance = 6
 
 [node name="LabChute" type="Node2D" parent="Passages"]
 position = Vector2(650, 612)
@@ -286,6 +287,14 @@ script = ExtResource("13_passage")
 destination = 4
 tunnel = 1
 appearance = 2
+
+[node name="RescuePassage" type="Node2D" parent="Passages"]
+position = Vector2(68, 420)
+script = ExtResource("13_passage")
+destination = 3
+tunnel = 4
+appearance = 6
+required_prisoner = 0
 
 [node name="UI" type="CanvasLayer" parent="."]
 
@@ -302,3 +311,6 @@ offset_top = 44.0
 offset_right = 700.0
 offset_bottom = 80.0
 theme_override_font_sizes/font_size = 10
+
+[node name="SanctuaryArrival" type="Marker2D" parent="."]
+position = Vector2(280, 132)

@@ -74,20 +74,6 @@ texture_scale = 0.42
 color = Color(0.95, 0.86, 0.8, 1)
 energy = 1.0
 
-[node name="Sign" type="Sprite2D" parent="."]
-position = Vector2(392, 396)
-z_index = -1
-texture = ExtResource("13")
-
-[node name="Label" type="Label" parent="Sign"]
-offset_left = -12.0
-offset_top = -14.0
-offset_right = 12.0
-offset_bottom = 2.0
-theme_override_font_sizes/font_size = 8
-horizontal_alignment = 1
-text = ""
-
 [node name="CaveRaider" type="CharacterBody2D" parent="."]
 position = Vector2(288, 310)
 script = ExtResource("7")
@@ -146,8 +132,9 @@ position = Vector2(184, 404)
 script = ExtResource("14_passage")
 destination = 1
 tunnel = 0
-appearance = 1
+appearance = 6
 visibility_distance = 75.0
+accessible_before_discovery = true
 
 [node name="CaveSeam" type="Node2D" parent="Passages"]
 use_parent_material = true
@@ -155,10 +142,18 @@ position = Vector2(745, 404)
 script = ExtResource("14_passage")
 destination = 4
 tunnel = 2
-appearance = 3
-clue = "SOLID ROCK"
-reveal_in_flashlight = true
+appearance = 6
 visibility_distance = 75.0
+accessible_before_discovery = true
+
+[node name="RescuePassage" type="Node2D" parent="Passages"]
+use_parent_material = true
+position = Vector2(280, 212)
+script = ExtResource("14_passage")
+destination = 2
+tunnel = 4
+appearance = 6
+required_prisoner = 0
 
 [node name="UI" type="CanvasLayer" parent="."]
 
@@ -183,3 +178,6 @@ offset_right = 780.0
 offset_bottom = 40.0
 theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(1, 0.72, 0.65, 1)
+
+[node name="SanctuaryArrival" type="Marker2D" parent="."]
+position = Vector2(720, 212)

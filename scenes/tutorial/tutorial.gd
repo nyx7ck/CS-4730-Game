@@ -11,11 +11,17 @@ const OBJECTS = preload("res://assets/objects_spritesheet.png")
 enum Lesson { MOVEMENT, HIDDEN_FLOOR, WALL_SWITCH, COMBAT }
 
 const TITLES := ["Move, jump, unlock", "Things might be fake", "Open a wall", "Practice for the Witness"]
+const BASICS := [
+ "Controller: left stick = move; right stick up = jump.\nKeyboard: A / D = move, W = jump (or arrow keys).",
+ "Some hazards and walls hide another way through.\nExplore carefully: appearances can be deceiving.",
+ "Interact: right stick down / keyboard E.\nAnywhere you go, it is worth trying E or right stick down.",
+ "Attack: right stick left/right / keyboard X.\nSwitch weapons: controller B / keyboard Q.",
+]
 const HINTS := [
-	"Move with A / D or the arrows. Hold Space to jump up to the key.",
-	"Look for another way through.",
-	"Walk to the brass switch and press E. Watch the wall.",
-	"Roll with Shift. Face the dummy and defeat it with J strikes.",
+ "Jump onto the step, collect the key, then reach the right-hand door.",
+ "Try the spikes on the right. Look for another way through.",
+ "Use the brass switch to open the wall, then walk through.",
+ "Punch the dummy, then switch to the practice pistol and shoot it.",
 ]
 const NEXT_ROOMS := [
 	"res://scenes/tutorial/hidden_floor.tscn",
@@ -25,7 +31,7 @@ const NEXT_ROOMS := [
 ]
 const SWITCH_STAND := Vector2(256, 276)
 const WALL_COLUMN := 30
-const DROP_ZONE := Rect2(320, 273, 48, 30)
+const DROP_ZONE := Rect2(512, 273, 48, 30)
 const STONE := Vector2i(0, 0)
 const GOLD := Color("dfb371")
 
@@ -34,8 +40,10 @@ const GOLD := Color("dfb371")
 var _player: CharacterBody2D
 var _has_key := false
 var _wall_open := false
-var _rolled := false
 var _dummy_defeated := false
+var _punched := false
+var _shot_pistol := false
+var _switched_weapon := false
 var _completing := false
 var _leaving := false
 
@@ -47,6 +55,7 @@ func _ready() -> void:
 	get_tree().root.content_scale_size = Vector2i(640, 360)
 	$HUD/Progress.text = "Tutorial %d of %d" % [lesson + 1, TITLES.size()]
 	$HUD/Title.text = TITLES[lesson]
+	$HUD/Basics.text = BASICS[lesson]
 	_hint.text = HINTS[lesson]
 	if RunMissions.is_level_discovered(1):
 		$HUD/Controls.text += "     Esc  Return to sanctuary"
@@ -131,49 +140,55 @@ func _use_door(_unlocked: bool, door: Area2D) -> void:
 		_hint.text = "Find the key up on the step, then come back here."
 
 func _build_hidden_floor() -> void:
-	_fill_tiles(_terrain, Rect2i(4, 16, 16, 1))
-	_fill_tiles(_terrain, Rect2i(23, 16, 13, 1))
+	_fill_tiles(_terrain, Rect2i(4, 16, 28, 1))
+	_fill_tiles(_terrain, Rect2i(35, 16, 1, 1))
 	_fill_tiles(_terrain, Rect2i(4, 19, 32, 1))
-	_fill_tiles(_cover, Rect2i(20, 16, 3, 1))
-	for x in [328.0, 344.0, 360.0]:
+	_fill_tiles(_cover, Rect2i(32, 16, 3, 1))
+	for x in [520.0, 536.0, 552.0]:
 		var spikes := _prop(0, 1.0)
+		spikes.name = "FakeSpike%d" % int(x)
 		spikes.position = Vector2(x, 248)
 		spikes.z_index = 2
 		add_child(spikes)
 	var warning := Label.new()
+	warning.add_theme_font_size_override("font_size", 10)
 	warning.name = "SpikeWarning"
 	warning.text = "This is dangerous"
-	warning.position = Vector2(275, 188)
-	warning.size = Vector2(138, 21)
+	warning.position = Vector2(468, 188)
+	warning.size = Vector2(104, 21)
 	warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	warning.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	warning.add_theme_font_size_override("font_size", 12)
 	warning.add_theme_color_override("font_color", GOLD)
 	add_child(warning)
-	var painted_door := _prop(9, 1.7)
-	painted_door.position = Vector2(531, 242)
-	painted_door.modulate = Color(0.70, 0.65, 0.74, 0.86)
-	add_child(painted_door)
+	warning.set_deferred("size", Vector2(104, 21))
 
 func _build_combat() -> void:
 	var bram := FIGHTER.instantiate() as BramPlayer
 	bram.name = "Player"
 	bram.position = Vector2(106, 288)
-	bram.rolled.connect(_record_roll)
+	bram.weapon_mode = bram.WEAPONS.Mode.TRAINING
 	_player = bram
 	add_child(bram)
+	bram.weapons.weapon_changed.connect(_record_switch)
+	_update_combat_hint()
 	var dummy := _area(DUMMY_SCRIPT, Vector2(447, 288), Vector2(30, 40))
 	dummy.name = "TrainingDummy"
 	dummy.collision_layer = 4
 	dummy.collision_mask = 0
 	dummy.monitoring = false
 	dummy.get_child(0).position.y = -20.0
-	dummy.respawns = false
+	dummy.respawns = true
+	dummy.weapon_hit.connect(_record_weapon_hit)
 	dummy.defeated.connect(_record_defeat)
 	add_child(dummy)
 
-func _record_roll() -> void:
-	_rolled = true
+func _record_switch(_weapon: int) -> void:
+	_switched_weapon = true
+	_update_combat_hint()
+
+func _record_weapon_hit(weapon: int) -> void:
+	if weapon == 0: _punched = true
+	if weapon == 3: _shot_pistol = true
 	_update_combat_hint()
 
 func _record_defeat() -> void:
@@ -183,15 +198,17 @@ func _record_defeat() -> void:
 func _update_combat_hint() -> void:
 	if _completing:
 		return
-	if _rolled and _dummy_defeated:
+	var weapon_name: String = _player.weapons.NAMES[_player.weapons.selected]
+	$HUD/Controls.text = "Weapon: %s    B / Q  Switch    R  Retry" % weapon_name
+	if _dummy_defeated and _punched and _shot_pistol and _switched_weapon:
 		_completing = true
 		_hint.text = "Training complete. Entering Level 1…"
 		await get_tree().create_timer(0.6, false).timeout
 		_leave_to(NEXT_ROOMS[lesson])
-	elif _rolled:
-		_hint.text = "Roll practiced. Get close and strike the dummy until it breaks."
-	else:
-		_hint.text = "Dummy defeated. Press Shift while standing to practice a roll."
+	elif not _punched:
+		_hint.text = "Switch back to fists (B / Q) and punch the dummy up close." if _player.weapons.selected == 3 else "Get close and punch the dummy. Right stick left/right / keyboard X."
+	elif not _shot_pistol:
+		_hint.text = "Step back and shoot: right stick left/right / keyboard X." if _player.weapons.selected == 3 else "B / Q switches to the practice pistol. Step back and shoot the dummy."
 
 func _area(logic: GDScript, at: Vector2, size: Vector2) -> Area2D:
 	var area := Area2D.new()
@@ -217,7 +234,7 @@ func _prop(frame: int, magnification: float) -> Sprite2D:
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, 640, 360), Color("191a29"))
 	draw_rect(Rect2(48, 112, 544, 208), Color("232436"))
-	draw_line(Vector2(48, 105), Vector2(592, 105), Color("685345"))
+	draw_line(Vector2(48, 110), Vector2(592, 110), Color("685345"))
 	for x in [136.0, 320.0, 504.0]:
 		var alcove := PackedVector2Array([
 			Vector2(x - 45, 300), Vector2(x - 45, 177), Vector2(x - 29, 154),
@@ -228,11 +245,11 @@ func _draw() -> void:
 		draw_circle(Vector2(x, 183), 18.0, Color(0.89, 0.61, 0.31, 0.075))
 		draw_rect(Rect2(x - 2, 178, 4, 7), GOLD)
 	if lesson == Lesson.HIDDEN_FLOOR:
-		var sign := Rect2(275, 188, 138, 21)
+		var sign := Rect2(468, 188, 104, 21)
 		draw_rect(sign, Color("392b31"))
 		draw_rect(sign, GOLD, false, 1.0)
-		draw_line(Vector2(344, 210), Vector2(344, 233), GOLD, 2.0)
-		draw_colored_polygon(PackedVector2Array([Vector2(338, 232), Vector2(350, 232), Vector2(344, 239)]), GOLD)
+		draw_line(Vector2(520, 210), Vector2(536, 233), GOLD, 2.0)
+		draw_colored_polygon(PackedVector2Array([Vector2(530, 232), Vector2(542, 232), Vector2(536, 239)]), GOLD)
 	elif lesson == Lesson.WALL_SWITCH:
 		var switch_box := Rect2(SWITCH_STAND - Vector2(10, 17), Vector2(20, 27))
 		draw_rect(switch_box, Color("59463b"))

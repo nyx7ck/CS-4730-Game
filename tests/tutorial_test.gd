@@ -52,6 +52,7 @@ func walk_right(until_x: float, frames: int) -> void:
 	await tick(3)
 
 func run() -> void:
+	root.get_node("StoryUI").quiet_mode = true
 	var start_scene: String = ProjectSettings.get_setting("application/run/main_scene")
 	check(start_scene == TUTORIAL, "A new game is configured to start in the tutorial")
 	change_scene_to_file(start_scene)
@@ -60,6 +61,7 @@ func run() -> void:
 	tap_key(KEY_ESCAPE)
 	await tick(3)
 	check(in_room("tutorial"), "First-time training leads into the campaign")
+	check("right stick up" in current_scene.get_node("HUD/Basics").text and "W = jump" in current_scene.get_node("HUD/Basics").text, "Movement controls remain visible as a separate English lesson")
 	var player = current_scene.get_node("Player")
 	player.position = Vector2(531, 276)
 	await tick(5)
@@ -78,7 +80,12 @@ func run() -> void:
 	await tick(5)
 	check(in_room("hidden_floor") and current_scene != before_retry, "R retries the current lesson")
 	check(current_scene.get_node("SpikeWarning").text == "This is dangerous", "The warning sign marks the fake spikes")
-	await walk_right(565.0, 190)
+	for child in current_scene.get_children():
+		if child is Sprite2D:
+			check(child.frame != 9, "Lesson two has no decorative door")
+			check(child.position.x >= 512, "Fake spikes occupy the former door area")
+	check(current_scene.get_node("Terrain").get_cell_source_id(Vector2i(20,16)) >= 0, "The old central gap is solid now")
+	await walk_right(565.0, 340)
 	check(in_room("wall_switch"), "Falling through the fake spikes takes the player to lesson three")
 	var missions = root.get_node("RunMissions")
 	check(not missions.has_died_to(missions.Death.SPIKES), "The tutorial spikes do not register a death")
@@ -89,27 +96,41 @@ func run() -> void:
 	check(current_scene.get_node("Terrain").get_cell_source_id(Vector2i(30, 16)) == -1, "E at the switch removes the wall collision")
 	await walk_right(556.0, 190)
 	check(in_room("combat"), "Walking through the wall starts combat practice")
-	Input.action_press(&"roll")
-	await tick(2)
-	Input.action_release(&"roll")
-	await tick(32)
-	check(current_scene._rolled, "The real Bram roll completes its practice task")
+	check(not InputMap.has_action("roll"), "Rolling is removed from the controls and tutorial")
 	var bram: CharacterBody2D = current_scene.get_node("Player")
 	bram.position = Vector2(413, 288)
 	await tick(3)
-	for hit in range(1, 4):
-		Input.action_press(&"strike")
+	Input.action_press(&"strike")
+	await tick(2)
+	Input.action_release(&"strike")
+	await tick(20)
+	check(current_scene.get_node("TrainingDummy")._health == 1.5 and current_scene._punched, "A medium-damage punch lands on the dummy")
+	check(not current_scene._completing, "Training waits for weapon switching and pistol practice")
+	for down in [true,false]:
+		var pad := InputEventJoypadButton.new()
+		pad.button_index = JOY_BUTTON_B
+		pad.pressed = down
+		Input.parse_input_event(pad)
 		await tick(2)
-		Input.action_release(&"strike")
-		await tick(24)
-		check(current_scene.get_node("TrainingDummy")._health == 3 - hit, "Each real strike damages the dummy")
-		if hit < 3:
-			check(not current_scene._completing, "The tutorial waits until the dummy is defeated")
+	check(bram.weapons.selected == bram.weapons.Weapon.TRAINING_PISTOL, "B really equips the practice pistol")
+	check(not root.get_node("RunMissions").story.has("weapon"), "Practice weapons do not become a campaign unlock")
+	bram.position = Vector2(350,288)
+	await tick(3)
+	Input.action_press(&"strike")
+	await tick(2)
+	Input.action_release(&"strike")
+	await tick(25)
+	check(current_scene._shot_pistol and not current_scene._completing, "A pistol round connects after the punch")
+	await tick(6)
+	Input.action_press(&"strike")
+	await tick(2)
+	Input.action_release(&"strike")
+	await tick(25)
+	check(current_scene._dummy_defeated, "A second low-damage pistol round defeats the dummy")
 	await tick(48)
-	check(current_scene.scene_file_path == "res://level_1.tscn", "Defeating the dummy after rolling leads directly to Level 1")
+	check(current_scene.scene_file_path == "res://level_1.tscn", "Punching, switching and shooting lead directly to Level 1 without rolling")
 	check(not missions.is_complete(missions.Mission.SECRET_TUNNELS), "Practice routes leave the real tunnel achievement available")
 	var prison = current_scene
-	prison.has_door_key = true
 	prison.player.set_physics_process(false)
 	prison.player.position = prison.get_node("Door").position
 	await tick(75)
