@@ -228,6 +228,10 @@ Level 3→1, 3→4, 4→2 and 4→3 are visible, interactive doors without requi
 Watchful Eye, a prior visit through that tunnel or a flashlight-facing check.
 Their discovery contributes to the three required route groups for Diagonals.
 
+The Level 2→4 ground hatch now uses the same upright door as the rescue passage.
+Its position is (674,612), shifted 24 pixels right to leave space beside the lower
+prisoner. The rescue requirement, destination and matching return arrival remain.
+
 Freeing the left cage (index 0, regardless of randomized allegiance) reveals a
 new door at (68,420), beside the cage, leading to Level 3. Its matching return
 is at (280,212) on the marked upper cave platform. Both ends stay absent until

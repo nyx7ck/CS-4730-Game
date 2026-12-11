@@ -282,11 +282,11 @@ visibility_distance = 90.0
 appearance = 6
 
 [node name="LabChute" type="Node2D" parent="Passages"]
-position = Vector2(650, 612)
+position = Vector2(674, 612)
 script = ExtResource("13_passage")
 destination = 4
 tunnel = 1
-appearance = 2
+appearance = 6
 
 [node name="RescuePassage" type="Node2D" parent="Passages"]
 position = Vector2(68, 420)

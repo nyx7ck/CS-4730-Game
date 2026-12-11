@@ -112,6 +112,8 @@ func run() -> void:
 
 	await load_level(2)
 	var lab = current_scene
+	var lab_door = lab.get_node("Passages/LabChute")
+	check(lab_door.appearance == lab_door.Appearance.DOOR and lab_door.position == Vector2(674,612), "The lower lab passage uses the same upright door as the rescue passage, moved right of the prisoner")
 	lab.player.position = lab.get_node("Passages/LabChute").position
 	await press_e()
 	check(current_scene == lab, "The ground chute stays shut until the bottom rescue")
@@ -137,6 +139,7 @@ func run() -> void:
 	check(current_scene.get_node("Passages/LabChute").position == Vector2(216, 436), "The chute arrives at the popcorn cart")
 	await press_e()
 	check_arrival(2, "LabChute")
+	check(current_scene.player.is_on_floor(), "The moved lab door keeps return arrivals safely on the floor")
 	await press_e()
 	check_arrival(4, "LabChute")
 
