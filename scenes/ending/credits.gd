@@ -4,7 +4,7 @@ signal exit_requested
 const DEVELOPERS := ["Haolin Chen", "Eddie Xiao", "ChatGPT 6.1 sol"]
 const SCROLL_SPEED := 28.0
 const LOOP_SPACING := 420.0
-const BLOCK_HEIGHT := 160.0
+const BLOCK_HEIGHT := 260.0
 var scroll_y := 380.0
 
 func _ready() -> void:
@@ -29,6 +29,9 @@ func _draw() -> void:
 		_centered("Developers",y,14,Color("d8c59c"))
 		for i in DEVELOPERS.size():
 			_centered(DEVELOPERS[i],y+49+i*34,20,Color("f5f1e8"))
+		_centered("Music · CC BY 4.0", y+179, 14, Color("d8c59c"))
+		_centered("Laboratory X11 — Tsorthan Grove", y+211, 16, Color("f5f1e8"))
+		_centered("One-eyed Maestro — Kevin MacLeod", y+238, 16, Color("f5f1e8"))
 	draw_rect(Rect2(0,viewport.y-34,viewport.x,34),Color.BLACK)
 	_centered("Y  Exit game" if not Input.get_connected_joypads().is_empty() else "SPACE  Exit game",viewport.y-15,10,Color("a9a4a0"))
 

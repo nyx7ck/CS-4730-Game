@@ -116,7 +116,8 @@ func _on_coin_collected() -> void:
 	_update_stats()
 
 func _on_key_collected(_is_chest_key: bool, _key: Node) -> void:
-	RunMissions.grant_rescue_key("lab_key")
+	if RunMissions.grant_rescue_key("lab_key"):
+		GameAudio.play_effect(GameAudio.KEY)
 	keys_held = RunMissions.rescue_keys()
 	StoryUI.speak("Bram",["One rescue key. It will open either cage, but it will only turn once."])
 	_update_stats()

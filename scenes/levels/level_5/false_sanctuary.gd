@@ -196,6 +196,8 @@ func _summon_witness() -> void:
 		return
 	_fight_powers = _selected_powers()
 	_phase = Phase.SUMMONING
+	GameAudio.play_witness_music()
+	GameAudio.play_effect(GameAudio.SUMMON)
 	_prompt.hide()
 	_preview_help.hide()
 	_power_names.hide()
@@ -320,6 +322,7 @@ func _on_player_died() -> void:
 	if _phase != Phase.FIGHT and _phase != Phase.AFTERMATH: return
 	var cause := RunMissions.Death.WITNESS if _phase==Phase.FIGHT else RunMissions.Death.MONSTER
 	_phase = Phase.LOST
+	GameAudio.stop_music()
 	if is_instance_valid(_witness): _witness.stop_fight()
 	if is_instance_valid(_companion): _companion.set_physics_process(false)
 	RunMissions.record_death(cause)
@@ -351,6 +354,7 @@ func _resolve_after_boss() -> void:
 	_cue.show()
 	if _fight_route=="betrayal" and not RunMissions.has_flag("betrayer_defeated"):
 		_phase = Phase.AFTERMATH
+		GameAudio.play_witness_music()
 		_cue.text = "An unfinished promise"
 		_gate.set_seal_progress(1.0)
 		_spawn_companion("betrayer")
@@ -358,6 +362,7 @@ func _resolve_after_boss() -> void:
 		StoryUI.once("betrayal_reveal","Prisoner",["You actually did it. You killed the Witness.",pursuit,"Come, hound. One last loose end."])
 	elif _fight_route=="feral" and not RunMissions.has_flag("dog_dead"):
 		_phase = Phase.AFTERMATH
+		GameAudio.play_witness_music()
 		if not is_instance_valid(_companion): _spawn_companion("feral")
 		_cue.text = "The hound still answers the fallen altar"
 	else:
@@ -369,6 +374,8 @@ func _on_story_enemy_defeated() -> void:
 
 func _finish_story() -> void:
 	_phase = Phase.WON
+	GameAudio.stop_music()
+	GameAudio.play_effect(GameAudio.VICTORY)
 	_victory_time = 0.0
 	RunMissions.set_flag("ending_complete")
 	_room_title.text = "The journey remembered"

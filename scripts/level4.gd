@@ -42,6 +42,7 @@ func reset_player(cause: RunMissions.Death) -> void:
 	player.velocity = Vector2.ZERO
 	if not ProgrammerMode.enabled:
 		RunMissions.record_death(cause)
+		GameAudio.play_effect(GameAudio.DEATH)
 	say("Watch the stunt hazards! The warhounds are immune.")
 
 func attempt_catch() -> void:

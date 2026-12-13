@@ -129,6 +129,7 @@ func _build_movement() -> void:
 	add_child(door)
 
 func _take_key(_is_chest_key: bool) -> void:
+	GameAudio.play_effect(GameAudio.KEY)
 	_has_key = true
 	_hint.text = "You have the key. Walk into the door on the right."
 

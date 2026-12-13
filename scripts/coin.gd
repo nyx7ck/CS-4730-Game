@@ -42,4 +42,5 @@ func _on_body_entered(body: Node) -> void:
 		return
 	queue_free()
 	RunMissions.collect_gold(_level_number, position)
+	GameAudio.play_effect(GameAudio.COIN, -12.0)
 	collected.emit()

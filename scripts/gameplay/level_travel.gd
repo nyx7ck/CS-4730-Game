@@ -65,6 +65,7 @@ static func reload_after_death(level: Node, cause: RunMissions.Death) -> void:
 	if tree.current_scene != level or level.finished:
 		return
 	RunMissions.record_death(cause)
+	GameAudio.play_effect(GameAudio.DEATH)
 	tree.reload_current_scene()
 
 static func return_to_sanctuary_after_clear(level: Node) -> void:

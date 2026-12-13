@@ -82,6 +82,11 @@ func begin_attack() -> bool:
 		# Start at the hand, then sweep out to the muzzle so nearby walls block it.
 		get_parent().get_parent().add_child(bolt)
 		bolt.global_position = global_position + Vector2(facing * 7, -18)
+		GameAudio.play_effect(GameAudio.ZAP)
+	elif selected == Weapon.STONE_SWORD:
+		GameAudio.play_effect(GameAudio.SWORD)
+	else:
+		GameAudio.play_effect(GameAudio.PUNCH)
 	queue_redraw()
 	return true
 

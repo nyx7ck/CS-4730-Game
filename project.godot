@@ -21,6 +21,7 @@ RunMissions="*res://scripts/gameplay/run_missions.gd"
 StoryUI="*res://scripts/gameplay/story_ui.gd"
 ProgrammerMode="*res://scripts/programmer_mode.gd"
 AchievementPopup="*res://scenes/ui/achievement_popup.tscn"
+GameAudio="*res://scripts/gameplay/game_audio.gd"
 
 [display]
 

@@ -94,7 +94,8 @@ func _update_lighting() -> void:
 	$Player/PersonalLight.enabled = not whole_map_lit
 
 func _on_cache_opened(reward: int) -> void:
-	RunMissions.grant_rescue_key("corpse_key")
+	if RunMissions.grant_rescue_key("corpse_key"):
+		GameAudio.play_effect(GameAudio.KEY)
 	StoryUI.speak("Bram",["A second rescue key... hidden beneath the dead.","I can go back for the prisoner I left behind."])
 	coins += reward
 	_update_stats()
@@ -111,6 +112,7 @@ func take_damage() -> void:
 		LevelTravel.reload_after_death.call_deferred(self, RunMissions.Death.MONSTER)
 		return
 	invulnerable = 1.6
+	GameAudio.play_effect(GameAudio.HURT)
 	say("Careful! Jump over enemies, or land on their heads. HP: %d/3" % health, 2.0)
 
 func _on_door_entered(_unlocked: bool) -> void:

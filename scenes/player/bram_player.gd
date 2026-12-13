@@ -85,6 +85,7 @@ func _move(direction: float) -> void:
 		velocity.y = -jump_speed
 		_jump_buffer = 0.0
 		_coyote_time = 0.0
+		GameAudio.play_effect(GameAudio.JUMP, -16.0)
 	if (Input.is_action_just_pressed(&"strike") or Input.is_action_just_pressed(&"strike_stick_left")) and weapons.begin_attack():
 		_begin_action(Action.STRIKE, &"strike", 0.30 / weapons.attack_duration())
 		velocity.x *= 0.55
@@ -111,9 +112,11 @@ func take_damage(amount: int) -> bool:
 	if health == 0:
 		_begin_action(Action.DEAD, &"death")
 		_sprite.modulate = Color.WHITE
+		GameAudio.play_effect(GameAudio.DEATH)
 	else:
 		_damage_grace = DAMAGE_GRACE_TIME
 		_begin_action(Action.HURT, &"hit", 1.6)
+		GameAudio.play_effect(GameAudio.HURT)
 	queue_redraw()
 	health_changed.emit(health, max_health)
 	if health == 0:

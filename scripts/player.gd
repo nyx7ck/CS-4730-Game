@@ -38,6 +38,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = JUMP_VELOCITY
 		coyote = 0.0
 		buffer = 0.0
+		GameAudio.play_effect(GameAudio.JUMP, -16.0)
 	if springing and velocity.y >= 0.0:
 		springing = false
 	if not springing and not jump_pressed and velocity.y < -80.0:
